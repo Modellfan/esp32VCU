@@ -67,6 +67,7 @@ Stand 2026-11-13, nach Priorität. Details in requirements/REQUIREMENTS.md, requ
   - Trip-Durchschnittsverbrauch (Konzept, Nutzer 2026-12-12, noch nicht bestätigt): Strecke und Energie zählt die VCU im selben Fenster, damit nichts auseinanderläuft. Tripbeginn = Zündung an; einen KL15-Eingang hat die VCU nicht, Ersatz: Fahrzeug-CAN (0x1A0/0x510 vom ABS bzw. Kombi) kommt nach mindestens X s Pause wieder (986start: CAN1 ab 14,7 s, VCU lief schon). Strecke aus den Radimpulszählern 0x4A1 (~42 mm, Überlauf 2048 beachten) oder ∫ BR1_Rad_kmh; Kilometerstand 0x520 nur 1-km-Auflösung, als Plausibilitätsprüfung. Energie ∫ U·I des Umrichters, nur solange die Zündung an ist (BMS kann länger laufen). Anzeige kWh/100 km erst ab z. B. 1 km. Offen: Pause X, Trip nach kurzem Aus fortsetzen, Speicherung über Neustart.
   - GPS: Geolocation braucht HTTPS; die VCU liefert per HTTP. Wege: `chrome://flags` „Insecure origins treated as secure“ am Radio, eigene WebView-App, HTTPS auf der VCU. Gilt auch für die PWA-Installation.
   - Engineering-Zugang trifft am Radio oft die Uhr: eigenes, größeres Antippfeld.
+  - Nachtmodus: Lichtdimmer 0x520 über 80 dunkelt die ganze Oberfläche ab (Helligkeit 55 %; Nutzer 2026-12-12, Richtung „über 80 = Nacht“ bestätigt). Umgesetzt und getestet, noch nicht auf der VCU; Schwelle und Helligkeit im Auto prüfen.
 
 **Fahrzeug**
 - **Erster Flash ins Fahrzeug:** Noch keine Anforderung ist `verified`, alles ist nur am Prüfstand geprüft. Es fehlt ein Ablauf für die Inbetriebnahme: Vorabprüfung, CAN-Mitschnitte, Rückweg auf den alten Stand.

@@ -2860,3 +2860,9 @@ body {
 .screen.is-js-scrolling .pt-trip-list {
   scroll-snap-type: none;
 }
+
+/* Night mode (light dimmer 0x520 above 80, app.js applyNightMode): white text, green and blue
+   accents and pictures darker; black stays black. */
+html.is-night .screen {
+  filter: brightness(0.55);
+}

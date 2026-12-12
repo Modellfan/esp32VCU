@@ -228,7 +228,7 @@ CM_ SG_ 1296 InstrCluster1_Counter "4-bit frame counter, found in the stationary
 CM_ SG_ 1312 InstrCluster2_Byte2_Unknown "Whole byte: 78..80 changing by +-1 in 986_log_stand, 0xFF in all VCU logs (sensor removed?); fuel level or oil temperature suspected (986 #5).";
 CM_ SG_ 1312 Odometer_km_0 "Odometer slot 0, +1 per km (verified fahrt1/fahrt2).";
 CM_ SG_ 1312 AmbientTemp "Plausible against the BMS cell temperatures (8-9 degC, 20261119_stand); not checked with a thermometer.";
-CM_ SG_ 1312 LightDimmer "Only 0 and 100 seen: 0 for about 20 s after wake-up and at shutdown.";
+CM_ SG_ 1312 LightDimmer "Instrument lighting dimmer 0..100, set with the wheel on the cluster (user 2026-12-12); 0 for about 20 s after wake-up and at shutdown. Touch-UI night mode above 80.";
 CM_ SG_ 1296 VehicleSpeed "Displayed speed: about BR1_Rad_kmh + 4 km/h, lag about 0.4 s (fahrt1/fahrt2); max raw 517 (129 km/h).";
 CM_ SG_ 1296 InstrCluster1_Bit14_Valid "0 for about 1 s after cluster start, then 1; speed-valid flag suspected (was decoded as part of VehicleSpeed with offset -4100).";
 CM_ SG_ 1296 Indicator_Left "Left/right supported by the wheel speed difference in turns (fahrt2).";

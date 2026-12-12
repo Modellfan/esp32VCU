@@ -4570,7 +4570,11 @@
       "stale",
       "sta_ssid",
       "ap_ssid",
-      "ap_ip"
+      "ap_ip",
+      "light_dimmer",            // night mode on every page
+      "battery_charging_active", // plug icon in the top bar on every page
+      "battery_charge_power_w",
+      "battery_plug_connected"
     ].concat(OVERRIDE_KEYS);
     if (state.section === "home") {
       keys.push(
@@ -4642,6 +4646,19 @@
     }
   }
 
+  // Night mode (user 2026-12-12): instrument light dimmer 0x520 (wheel on the cluster, 0..100)
+  // above the threshold dims all text and accent colours. A missing value keeps the current mode.
+  const NIGHT_DIMMER_THRESHOLD = 80;
+  function applyNightMode(live) {
+    if (!live || isStaleField(live, "light_dimmer")) {
+      return;
+    }
+    const dimmer = Number(live.light_dimmer);
+    if (Number.isFinite(dimmer)) {
+      document.documentElement.classList.toggle("is-night", dimmer > NIGHT_DIMMER_THRESHOLD);
+    }
+  }
+
   async function fetchLiveData() {
     let ok = false;
     try {
@@ -4652,6 +4669,7 @@
       }
       const data = await net.getJson("/api/live" + (query.length ? "?" + query.join("&") : ""));
       mergeLive(data);
+      applyNightMode(state.live);
       syncBatteryControlsFromLive(state.live);
       markLiveSuccess();
       appendChartSample();

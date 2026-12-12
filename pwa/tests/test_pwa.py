@@ -671,3 +671,23 @@ def test_missing_values_show_dash(page, server, api):
     page.wait_for_timeout(1500)
     text = page.evaluate("() => document.querySelector(\"[data-chart-key='sdu_udc']\").textContent")
     assert text == "--V", text
+
+
+def test_night_mode_from_light_dimmer(page, server, api):
+    """Night mode (user 2026-12-12): light dimmer 0x520 above 80 darkens the screen, 80 or less not."""
+    dimmer = {"value": 95}
+
+    def set_dimmer(route):
+        response = route.fetch()
+        body = response.json()
+        body["light_dimmer"] = dimmer["value"]
+        route.fulfill(response=response, json=body)
+
+    page.route(re.compile(r"/api/live"), set_dimmer)
+    open_app(page, server)
+    page.wait_for_timeout(1500)
+    assert page.evaluate("() => document.documentElement.classList.contains('is-night')")
+    assert "brightness" in page.evaluate("() => getComputedStyle(document.getElementById('screenRoot')).filter")
+    dimmer["value"] = 80
+    page.wait_for_timeout(1500)
+    assert not page.evaluate("() => document.documentElement.classList.contains('is-night')")

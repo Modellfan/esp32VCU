@@ -255,7 +255,7 @@ Sender: INSTR · DLC 8 · Zyklus 20 ms (Original) · [zur Übersicht](#übersich
 
 | Signal | Start | Len | Byteorder | Typ | Faktor | Offset | Bereich | Einheit | Empfänger | Kommentar | Werte |
 | --- | ---: | ---: | --- | --- | ---: | ---: | --- | --- | --- | --- | --- |
-| `LightDimmer` | 8 | 8 | Intel | U8 | 1 | 0 | 0 … 255 | - | ECU | Only 0 and 100 seen: 0 for about 20 s after wake-up and at shutdown. | - |
+| `LightDimmer` | 8 | 8 | Intel | U8 | 1 | 0 | 0 … 255 | - | ECU | Instrument lighting dimmer 0..100, set with the wheel on the cluster (user 2026-12-12); 0 for about 20 s after wake-up and at shutdown. Touch-UI night mode above 80. | - |
 | `InstrCluster2_Byte2_Unknown` | 16 | 8 | Intel | U8 | 1 | 0 | 0 … 255 | - | UNKNOWN | Whole byte: 78..80 changing by +-1 in 986_log_stand, 0xFF in all VCU logs (sensor removed?); fuel level or oil temperature suspected (986 #5). | 255 = not available |
 | `AmbientTemp` | 24 | 8 | Intel | U8 | 0.5 | -40 | -40 … 87.5 | degC | ECU | Plausible against the BMS cell temperatures (8-9 degC, 20261119_stand); not checked with a thermometer. | - |
 | `OilPressure` | 32 | 8 | Intel | U8 | 0.04 | 0 | 0 … 10.2 | bar | ECU | - | 255 = not available |
