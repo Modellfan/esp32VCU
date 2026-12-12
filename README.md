@@ -63,6 +63,7 @@ Stand 2026-11-13, nach Priorität. Details in requirements/REQUIREMENTS.md, requ
   - Battery: Zellspannung/-temperatur öffnen kein Diagramm; Diagramm für den Min-Wert (oder BMS-Durchschnitt, nicht selbst rechnen).
   - Vehicle: nur Außentemperatur plus Fahrdaten; Gang (emuliert), Blinker, PSM-Lampe, Handbremse, Bremslicht entfernen. Geschwindigkeit zeigt im Stand 0,2 km/h.
   - Trip ohne GPS: Strecke seit Start, Energie/Verbrauch aus BMS; Lap ausblenden; Acceleration bleibt.
+  - Energie seit Start (kWh) gibt es auf keinem Bus: `BMS_RemainingEnergy` (0x41E) ist in allen Logs 0, `BMS_AverageEnergyPerHour` ist eine Leistung. Backlog (Nutzer 2026-12-12): Zähler im TeensyBMS ergänzen oder in der VCU aus Leistung integrieren (SDU U·I; BMS-Spannung derzeit zu niedrig). fahrt2: ∫ BMS_PackPower ≈ 2,7 kWh in 17 min.
   - GPS: Geolocation braucht HTTPS; die VCU liefert per HTTP. Wege: `chrome://flags` „Insecure origins treated as secure“ am Radio, eigene WebView-App, HTTPS auf der VCU. Gilt auch für die PWA-Installation.
   - Engineering-Zugang trifft am Radio oft die Uhr: eigenes, größeres Antippfeld.
 
