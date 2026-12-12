@@ -48,6 +48,24 @@ PlatformIO aus PowerShell oder cmd starten, nicht aus Git Bash: Das Werkzeug-Set
 ## Offene Punkte
 Stand 2026-11-13, nach Priorität. Details in requirements/REQUIREMENTS.md, requirements/DECISIONS.md und [documentation/signalliste.md](documentation/signalliste.md) (Abschnitt 10).
 
+**Fahrtest 2026-12-12 und Logs 2026-11-19** (Nutzer im Auto; Auswertung mit `tools/can_log_tool.py`, DBC-Befunde in Commit 58f794e)
+- **Akku – Sicherheit:** BMS-Gesamtspannung zu niedrig (Nutzer: ~200 V, Umrichter 300 V). Log fahrt1: bis 42 s BMS = SDU − 2 V, ab 48 s BMS = SDU − 46 V (etwa ein Modul), zugleich `BMS_State` FAULT und `DTC_BMS_PACK_FAULT` (49,4 s), fahrt2 zusätzlich `DTC_BMS_SHUNT_FAULT` bei −414 A. Das BMS verliert vermutlich Module. Im Fehlerzustand erlaubt es 50 A Entladen, der Umrichter zieht bis ~400 A; Grenzen werden nicht umgesetzt (bleibt so, Nutzer 2026-11-22).
+- **Umrichter (SDU-Konfiguration):** `pot`/`pot2` (0x503) und `regenpreset` (0x504) sind in allen Logs 0, `potnom` läuft (−90…58 %); Daten fehlen in der CAN-Belegung des Umrichters. `uaux` konstant 16,4 V. `lasterr` = 12 (PWMSTUCK) seit fahrt1; Bedeutung von `lasterr` = 0 in der Enum-Tabelle von can_messages.md prüfen.
+- **Vollgas:** Pedalwert springt von 100 % auf 0 % (Ursache offen, 0x503/potnom prüfen).
+- **Fahrtrichtung:** vorwärts meldet der Umrichter `seldir` = −1 und `din_reverse` an; die Oberfläche zeigt Vorwärts als Rückwärts.
+- **Verbrauch:** Die Emulation (~60 L/h) erreicht nach ~20 min die 20-L-Grenze, danach steht 0x4E0 still (fahrt2, Kombi ~11 720 µl); zurück nur per Neustart. Nutzer 2026-11-22: Grenze bleibt; nach Beobachtung erneut entscheiden.
+- **Zombie-Slave:** 0x438 (Ladeleistung) und 0x439 (Heizung) fehlen in allen Logs, deshalb keine Heizungswerte; 0x43A der VCU erscheint nicht im GVRET-Mitschnitt. DC/DC-Werte erschienen im Auto erst nach einer Weile (Wackelkontakt?). Unbekannt auf CAN0: 0x500 alle 1,1 s, 0x620/0x7DE beim Start (vermutlich OpenInverter-Bootloader).
+- **Firmware an die neue DBC anpassen (wartet auf OK):** 0x4A1 Gierrate/Beschleunigung falsch dekodiert (sind Radimpulse), Querbeschleunigung 0x1A0 Byte 7, Kilometerstand 0x520, 0x510 Bit 14 (Geschwindigkeit ~−4100 km/h in der ersten Sekunde), Lenkwinkel vorzeichenbehaftet (heute Mitte −720, Anschlag ~1200). Gesendete 0x280/0x289/0x298 an das Original-DME angleichen (DBC #6, #14; nur mit Mitschnitt). ASR-Momentenanforderung (0x1A0 Byte 4/5, bis 34 %) wird ignoriert – Sicherheitsentscheidung offen.
+- **Touch-UI:**
+  - Stecker-Symbol blinkt im Stand (alte Ersatzregel Stillstand + SDU-Strom < −1 A); Korrektur 2fecdad gebaut, noch nicht auf der VCU.
+  - Live-Werte nur 1 Hz (`createPoller` 1000 ms); auf den Fahrseiten 200–250 ms prüfen.
+  - Engine: Motordrehzahl und Aux Voltage ausblenden.
+  - Battery: Zellspannung/-temperatur öffnen kein Diagramm; Diagramm für den Min-Wert (oder BMS-Durchschnitt, nicht selbst rechnen).
+  - Vehicle: nur Außentemperatur plus Fahrdaten; Gang (emuliert), Blinker, PSM-Lampe, Handbremse, Bremslicht entfernen. Geschwindigkeit zeigt im Stand 0,2 km/h.
+  - Trip ohne GPS: Strecke seit Start, Energie/Verbrauch aus BMS; Lap ausblenden; Acceleration bleibt.
+  - GPS: Geolocation braucht HTTPS; die VCU liefert per HTTP. Wege: `chrome://flags` „Insecure origins treated as secure“ am Radio, eigene WebView-App, HTTPS auf der VCU. Gilt auch für die PWA-Installation.
+  - Engineering-Zugang trifft am Radio oft die Uhr: eigenes, größeres Antippfeld.
+
 **Fahrzeug**
 - **Erster Flash ins Fahrzeug:** Noch keine Anforderung ist `verified`, alles ist nur am Prüfstand geprüft. Es fehlt ein Ablauf für die Inbetriebnahme: Vorabprüfung, CAN-Mitschnitte, Rückweg auf den alten Stand.
 - **DME-Emulation im Auto belegen:** Nimmt das Kombi die von der VCU gesendeten Botschaften ohne Warnungen an?
