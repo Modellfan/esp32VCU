@@ -59,7 +59,7 @@ Stand 2026-11-13, nach Priorität. Details in requirements/REQUIREMENTS.md, requ
 - **Touch-UI:**
   - Stecker-Symbol blinkt im Stand (alte Ersatzregel Stillstand + SDU-Strom < −1 A); Korrektur 2fecdad gebaut, noch nicht auf der VCU.
   - Live-Werte nur 1 Hz (`createPoller` 1000 ms); auf den Fahrseiten 200–250 ms prüfen.
-  - Engine: Motordrehzahl und Aux Voltage ausblenden.
+  - Engine: Motordrehzahl und Aux Voltage nur noch im Engineering-Modus, „Last error“ in der Liste, doppelte SDU-Felder entfernt (503bf85; noch nicht auf der VCU, Firmware-Build offen: PlatformIO-penv defekt, `charset_normalizer` von zwei laufenden „PIO Home“-Prozessen der VSCode-Erweiterung gesperrt).
   - Battery: Zellspannung/-temperatur öffnen kein Diagramm; Diagramm für den Min-Wert (oder BMS-Durchschnitt, nicht selbst rechnen).
   - Vehicle: nur Außentemperatur plus Fahrdaten; Gang (emuliert), Blinker, PSM-Lampe, Handbremse, Bremslicht entfernen. Geschwindigkeit zeigt im Stand 0,2 km/h.
   - Trip ohne GPS: Strecke seit Start, Energie/Verbrauch aus BMS; Lap ausblenden; Acceleration bleibt.
