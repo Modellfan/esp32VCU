@@ -2864,12 +2864,26 @@
     "</section>";
   }
 
+  // Trip computer rows (user 2026-12-12). The fields do not exist yet (backlog: distance and
+  // energy since ignition in the VCU, discharged/recuperated energy from the BMS shunt), so the
+  // rows show "--" until the firmware sends them under these names.
+  const TRIP_FIELDS = ["trip_distance_km", "trip_duration_s", "trip_energy_net_kwh", "trip_energy_out_kwh",
+    "trip_energy_regen_kwh", "trip_consumption_kwh_100km"];
+
   function porscheStopwatchTripMarkup() {
-    // Trip page empty for now (2026-11-16): no trip computer in the VCU yet.
+    const live = state.live || {};
+    const seconds = firstNumericField(live, ["trip_duration_s"]);
+    const duration = seconds === null ? "--" :
+      Math.floor(seconds / 3600) + ":" + String(Math.floor(seconds / 60) % 60).padStart(2, "0");
     return "<div class=\"pt-layout pt-layout-drive pt-layout-stopwatch\">" +
       "<section class=\"pt-list\">" +
         porscheRows([
-          { label: "No trip data", detail: "Not available yet", control: porscheStopwatchValue("--", "") }
+          { label: "Distance", detail: "Since ignition on", control: porscheLiveNumber(["trip_distance_km"], 1, "km") },
+          { label: "Driving time", detail: "Since ignition on", control: porscheValue(duration, "h", "trip_duration_s") },
+          { label: "Average consumption", detail: "Net energy per distance", control: porscheLiveNumber(["trip_consumption_kwh_100km"], 1, "kWh/100km") },
+          { label: "Net energy", detail: "Out minus recuperated", control: porscheLiveNumber(["trip_energy_net_kwh"], 2, "kWh") },
+          { label: "Energy out", detail: "Left the battery", control: porscheLiveNumber(["trip_energy_out_kwh"], 2, "kWh") },
+          { label: "Energy recuperated", detail: "Back into the battery", control: porscheLiveNumber(["trip_energy_regen_kwh"], 2, "kWh") }
         ]) +
       "</section>" +
       porscheTrackPhoto("trip") +
@@ -4524,7 +4538,7 @@
       ];
     }
     if (state.section === "stopwatch") {
-      return [
+      return TRIP_FIELDS.concat([
         "sdu_uptime",
         "vehicle_speed_510",
         "vref_kmh",
@@ -4541,7 +4555,7 @@
         "cluster_acceleration_0_100_best_s",
         "cluster_acceleration_0_50_valid",
         "cluster_acceleration_0_100_valid"
-      ];
+      ]);
     }
     if (state.section === "styleTest") {
       return [

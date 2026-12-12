@@ -691,3 +691,14 @@ def test_night_mode_from_light_dimmer(page, server, api):
     dimmer["value"] = 80
     page.wait_for_timeout(1500)
     assert not page.evaluate("() => document.documentElement.classList.contains('is-night')")
+
+
+def test_trip_rows_show_dash_until_firmware_sends(page, server, api):
+    """Trip page (user 2026-12-12): distance, time, consumption, net/out/recuperated energy; "--" without data."""
+    open_app(page, server)
+    goto_section(page, "stopwatch")
+    page.wait_for_timeout(800)
+    text = page.locator(".pt-list").inner_text()
+    for label in ["Distance", "Driving time", "Average consumption", "Net energy", "Energy out", "Energy recuperated"]:
+        assert label in text, label
+    assert page.evaluate("() => document.querySelector(\"[data-chart-key='trip_energy_regen_kwh']\").textContent") == "--kWh"
