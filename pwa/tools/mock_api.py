@@ -100,9 +100,7 @@ MOCK_LIVE = {
     "sdu_turns": 18432,
     "sdu_amp": 116.0,
     "sdu_angle": 18.5,
-    "sdu_regenpresent": 28.5,
     "sdu_regenpreset": 28.5,
-    "sdu_regenpresent32": 24.0,
     "sdu_lasterr": 0,
     "sdu_opmode": 1,
     "sdu_status": 64,
@@ -110,7 +108,6 @@ MOCK_LIVE = {
     "sdu_cruisespeed": 4000,
     "sdu_seldir": 1,
     "sdu_rotordir": 1,
-    "sdu_seldir43": 1,
     "sdu_pot": 1040,
     "sdu_pot2": 1024,
     "sdu_potnom": 31.5,
@@ -124,11 +121,8 @@ MOCK_LIVE = {
     "sdu_din_reverse": 0,
     "sdu_din_emcystop": 1,
     "sdu_din_ocur": 1,
-    "sdu_din_ocur51": 0,
     "sdu_din_desat": 1,
     "sdu_din_bms": 1,
-    "sdu_temp_heatsink": 46.3,
-    "sdu_temp_heatsink74": 46.7,
     "sdu_tmphs": 47.1,
     "sdu_tmpm": 58.2,
     "sdu_uptime": 352600,
@@ -275,7 +269,6 @@ def update_dynamic_mock_state() -> None:
     sdu_din_reverse = 1 if sdu_seldir == -1 else 0
     sdu_din_emcystop = 0 if tick % 37 == 0 else 1
     sdu_din_ocur = 1 if medium > -0.15 else 0
-    sdu_din_ocur51 = 1 if fast > 0.35 else 0
     sdu_din_desat = 0 if tick % 29 == 0 else 1
     sdu_din_bms = 1 if slow > -0.55 else 0
     sdu_canio = compose_canio_flags(
@@ -361,8 +354,6 @@ def update_dynamic_mock_state() -> None:
             "sdu_amp": sdu_amp,
             "sdu_angle": sdu_angle,
             "sdu_regenpreset": sdu_regenpreset,
-            "sdu_regenpresent": sdu_regenpreset,
-            "sdu_regenpresent32": round(clamp(sdu_regenpreset - 4.5 + 2.0 * max(0.0, -fast), 0.0, 100.0), 2),
             "sdu_lasterr": [0, 0, 3, 7, 10, 17][tick % 6],
             "sdu_opmode": [1, 1, 2, 3, 4, 5, 6, 1][tick % 8],
             "sdu_status": sdu_status,
@@ -370,7 +361,6 @@ def update_dynamic_mock_state() -> None:
             "sdu_cruisespeed": sdu_cruisespeed,
             "sdu_seldir": sdu_seldir,
             "sdu_rotordir": sdu_rotordir,
-            "sdu_seldir43": sdu_rotordir,
             "sdu_pot": sdu_pot,
             "sdu_pot2": sdu_pot2,
             "sdu_potnom": sdu_potnom,
@@ -384,11 +374,8 @@ def update_dynamic_mock_state() -> None:
             "sdu_din_reverse": sdu_din_reverse,
             "sdu_din_emcystop": sdu_din_emcystop,
             "sdu_din_ocur": sdu_din_ocur,
-            "sdu_din_ocur51": sdu_din_ocur51,
             "sdu_din_desat": sdu_din_desat,
             "sdu_din_bms": sdu_din_bms,
-            "sdu_temp_heatsink": round(heatsink_temp - 0.8, 2),
-            "sdu_temp_heatsink74": round(motor_temp - 1.1, 2),
             "sdu_tmphs": heatsink_temp,
             "sdu_tmpm": motor_temp,
             "sdu_uptime": sdu_uptime,

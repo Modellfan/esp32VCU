@@ -26,7 +26,7 @@
     rpm: "rpm", sdu_udc: "V", sdu_idc: "A", sdu_il1: "A", sdu_il2: "A", sdu_ilmax: "A",
     sdu_il1rms: "A", sdu_il2rms: "A", sdu_uac: "V", sdu_uaux: "V", sdu_fstat: "Hz",
     sdu_fweakcalc: "Hz", sdu_speed: "rpm", sdu_cruisespeed: "rpm", sdu_tmphs: "°C",
-    sdu_tmpm: "°C", sdu_temp_heatsink: "°C", sdu_temp_heatsink74: "°C",
+    sdu_tmpm: "°C",
     sdu_potnom: "%", sdu_regenpreset: "%", sdu_angle: "deg", sdu_cpuload: "%",
     can_bitrate: "bit/s", lenkwinkel_rb: "deg", lat_g: "g", acceleration: "g",
     battery_cell_v_min: "V", battery_cell_v_max: "V", free_heap: "B"

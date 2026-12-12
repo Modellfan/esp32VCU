@@ -133,15 +133,10 @@ bool decodeTeslaSdu0x504(const CANMessage &frame) {
     }
 
     params::tesla_sdu.regenpreset = (uint8_t)readBitsLE(frame.data, 0, 8);
-    params::tesla_sdu.regenpresent = params::tesla_sdu.regenpreset;
-    params::tesla_sdu.regenpresent32 = params::tesla_sdu.regenpreset;
     params::tesla_sdu.seldir = (int8_t)readSigned(frame.data, 8, 8);
     params::tesla_sdu.rotordir = (int8_t)readSigned(frame.data, 16, 8);
-    params::tesla_sdu.seldir43 = params::tesla_sdu.rotordir;
     params::tesla_sdu.tmphs = (uint8_t)readBitsLE(frame.data, 32, 8);
     params::tesla_sdu.tmpm = (uint8_t)readBitsLE(frame.data, 40, 8);
-    params::tesla_sdu.temperature_heatsink = params::tesla_sdu.tmphs;
-    params::tesla_sdu.temperature_heatsink74 = params::tesla_sdu.tmpm;
     params::tesla_sdu.uaux = (float)readBitsLE(frame.data, 48, 16) * 0.1f;
     return true;
 }
@@ -195,7 +190,6 @@ bool decodeTeslaSdu0x506(const CANMessage &frame) {
     params::tesla_sdu.din_reverse = (int8_t)readBitsLE(frame.data, 10, 2);
     params::tesla_sdu.din_emcystop = (int8_t)readBitsLE(frame.data, 12, 2);
     params::tesla_sdu.din_ocur = (int8_t)readBitsLE(frame.data, 14, 2);
-    params::tesla_sdu.din_ocur51 = params::tesla_sdu.din_ocur;
     return true;
 }
 

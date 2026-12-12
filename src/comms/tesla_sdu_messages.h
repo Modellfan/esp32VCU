@@ -31,16 +31,11 @@ struct TeslaSduSignals {
     uint8_t regenpreset = 0;
 
     // Compatibility aliases used by existing WebUI screens.
-    float regenpresent = 0.0f;
-    float regenpresent32 = 0.0f;
     int8_t seldir = 0;
     int8_t rotordir = 0;
-    int8_t seldir43 = 0;
 
     uint8_t tmphs = 0;
     uint8_t tmpm = 0;
-    float temperature_heatsink = 0.0f;
-    float temperature_heatsink74 = 0.0f;
     float uaux = 0.0f;
 
     uint8_t pwmio = 0;
@@ -56,7 +51,6 @@ struct TeslaSduSignals {
     int8_t din_ocur = 2;
     int8_t din_desat = 2;
     int8_t din_bms = 2;
-    int8_t din_ocur51 = 2;
 
     uint32_t uptime = 0;
     float uptime_s = 0.0f;

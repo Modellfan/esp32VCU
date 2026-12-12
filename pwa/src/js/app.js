@@ -925,8 +925,6 @@
             field("DC Bus Voltage", fixedField("sdu_udc", 2, "V")),
             field("DC Bus Current", fixedField("sdu_idc", 2, "A")),
             field("Auxiliary Voltage", fixedField("sdu_uaux", 2, "V")),
-            field("Regen Available 1", fixedField("sdu_regenpresent", 2, "%")),
-            field("Regen Available 2", fixedField("sdu_regenpresent32", 2, "%")),
             field("Cluster Power Max", fixedField("cluster_power_percent_max", 3, "%")),
             field("Cluster Power Dyn", fixedField("cluster_power_percent_dyn", 3, "%"))
           ],
@@ -1023,8 +1021,6 @@
             field("DC Bus Voltage", fixedField("sdu_udc", 2, "V")),
             field("DC Bus Current", fixedField("sdu_idc", 2, "A")),
             field("Auxiliary Voltage", fixedField("sdu_uaux", 2, "V")),
-            field("Regen Available 1", fixedField("sdu_regenpresent", 2, "%")),
-            field("Regen Available 2", fixedField("sdu_regenpresent32", 2, "%")),
             field("Last Error", intField("sdu_lasterr", ""))
           ],
           hero: [
@@ -1043,7 +1039,6 @@
             field("Motor Speed", intField("sdu_speed", "rpm")),
             field("Cruise Speed", intField("sdu_cruisespeed", "rpm")),
             field("Selected Direction", intField("sdu_seldir", "")),
-            field("Selected Direction Aux", intField("sdu_seldir43", ""))
           ],
           tileBoard: {
             columns: 4,
@@ -1063,7 +1058,6 @@
             field("Pedal Input 1", intField("sdu_pot", "counts")),
             field("Pedal Input 2", intField("sdu_pot2", "counts")),
             field("Digital Input OCUR", intField("sdu_din_ocur", "")),
-            field("Digital Input OCUR51", intField("sdu_din_ocur51", "")),
             field("Digital Input BMS", intField("sdu_din_bms", "")),
             field("Last Error", intField("sdu_lasterr", ""))
           ],
@@ -1078,8 +1072,6 @@
           title: "SDU Thermal",
           subtitle: "Thermal channels from the drive unit with cluster critical overlays.",
           rows: [
-            field("Heatsink Temperature", fixedField("sdu_temp_heatsink", 2, "C")),
-            field("Heatsink Temperature 74", fixedField("sdu_temp_heatsink74", 2, "C")),
             field("tmphs", fixedField("sdu_tmphs", 2, "C")),
             field("tmpm", fixedField("sdu_tmpm", 2, "C")),
             field("Cluster Heatsink Critical", boolField("cluster_heatsink_temp_critical", "YES", "NO")),
@@ -2284,14 +2276,13 @@
           { label: "Motor power", detail: "Inverter DC power", control: porscheLiveNumber(["sdu_power_kw"], 1, "kW") },
           { label: "DC voltage", detail: "Bus voltage", control: porscheLiveNumber(["sdu_udc"], 1, "V") },
           { label: "DC current", detail: "Bus current", control: porscheLiveNumber(["sdu_idc"], 1, "A") },
-          { label: "Motor speed", detail: "Rotor speed", control: porscheLiveInteger(["sdu_speed"], "rpm") },
           { label: "Regen preset", detail: "Recovery level", control: porscheLiveNumber(["sdu_regenpreset"], 0, "%") },
           { label: "Pedal nominal", detail: "Pedal demand", control: porscheLiveNumber(["sdu_potnom"], 0, "%") },
           { label: "Selected direction", detail: "Drive direction", control: porscheEnumValue("sdu_seldir", SDU_ENUMS.DIRS) },
           { label: "Heatsink temp", detail: "Thermal state", control: porscheLiveNumber(["sdu_tmphs"], 0, "\u00B0C") },
           { label: "Motor temp", detail: "Thermal state", control: porscheLiveNumber(["sdu_tmpm"], 0, "\u00B0C") },
-          { label: "Aux voltage", detail: "Low voltage", control: porscheLiveNumber(["sdu_uaux"], 1, "V") },
           { label: "Operating mode", detail: "Drive state", control: porscheEnumValue("sdu_opmode", SDU_ENUMS.OPMODES) },
+          { label: "Last error", detail: "Inverter fault", control: porscheEnumValue("sdu_lasterr", SDU_ENUMS.ERRORS) },
           { label: "Phase current 1", detail: "Phase current", control: porscheLiveNumber(["sdu_il1"], 1, "A"), engineeringOnly: true },
           { label: "Phase current 2", detail: "Phase current", control: porscheLiveNumber(["sdu_il2"], 1, "A"), engineeringOnly: true },
           { label: "Frequency", detail: "Output freq", control: porscheLiveNumber(["sdu_fstat"], 1, "Hz"), engineeringOnly: true },
