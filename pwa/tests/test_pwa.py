@@ -688,7 +688,7 @@ def test_vehicle_tab_shows_driving_data_only(page, server, api):
     page.click(".tab:has-text('Vehicle')")
     page.wait_for_timeout(800)
     text = page.locator(".pt-list").inner_text()
-    for label in ["Vehicle speed", "Steering angle", "Acceleration", "Yaw rate", "Outside temperature"]:
+    for label in ["Vehicle speed", "Steering angle", "Outside temperature"]:
         assert label in text, label
     for label in hidden:
         assert label not in text, label

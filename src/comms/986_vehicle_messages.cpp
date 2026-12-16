@@ -197,17 +197,15 @@ bool decode986Vehicle0x4A1(const CANMessage &frame) {
         return false;
     }
 
-    params::vehicle.yaw_rate_sign = readBitsLE(frame.data, 0, 1) != 0;
-    params::vehicle.yaw_rate = readBitsLE(frame.data, 1, 9) * 0.0021326f;
-    params::vehicle.no_actively_built_up_brake_pressure = readBitsLE(frame.data, 10, 1) != 0;
-    params::vehicle.acc_related_error = readBitsLE(frame.data, 12, 1) != 0;
-    params::vehicle.receipt_for_acc_message = readBitsLE(frame.data, 13, 1) != 0;
-    params::vehicle.driver_braking = readBitsLE(frame.data, 14, 1) != 0;
-    params::vehicle.regulator_error_fdr = readBitsLE(frame.data, 15, 1) != 0;
-    params::vehicle.acceleration = readBitsLE(frame.data, 16, 9) * 0.3125f;
-    params::vehicle.error_driver_brake_detection = readBitsLE(frame.data, 25, 1) != 0;
-    params::vehicle.multiplex_byte4 = (uint8_t)readBitsLE(frame.data, 30, 2);
-    params::vehicle.brake_normal_or_offset = readBitsLE(frame.data, 32, 8) * 0.1f;
+    params::vehicle.wheel_pulses_vl = (uint16_t)readBitsLE(frame.data, 0, 11);
+    params::vehicle.abs2_counter = (uint8_t)readBitsLE(frame.data, 13, 3);
+    params::vehicle.wheel_pulses_vr = (uint16_t)readBitsLE(frame.data, 16, 11);
+    params::vehicle.abs2_init_ok = readBitsLE(frame.data, 29, 1) != 0;
+    params::vehicle.wheel_pulses_hl = (uint16_t)readBitsLE(frame.data, 32, 11);
+    params::vehicle.wheel_pulses_hr = (uint16_t)readBitsLE(frame.data, 48, 11);
+    params::vehicle.abs2_time_ms = (uint8_t)(readBitsLE(frame.data, 30, 2) * 64U +
+                                             readBitsLE(frame.data, 45, 3) * 8U +
+                                             readBitsLE(frame.data, 61, 3));
     return true;
 }
 
@@ -218,21 +216,16 @@ void encode986Vehicle0x4A1(CANMessage &frame) {
         frame.data[i] = 0;
     }
 
-    const uint16_t rawYaw = clampU16((int32_t)(params::vehicle.yaw_rate / 0.0021326f + 0.5f));
-    const uint16_t rawAcc = clampU16((int32_t)(params::vehicle.acceleration / 0.3125f + 0.5f));
-    const uint8_t rawBrake = clampU8((int32_t)(params::vehicle.brake_normal_or_offset / 0.1f + 0.5f));
-
-    writeBitsLE(frame.data, 0, 1, params::vehicle.yaw_rate_sign ? 1U : 0U);
-    writeBitsLE(frame.data, 1, 9, rawYaw);
-    writeBitsLE(frame.data, 10, 1, params::vehicle.no_actively_built_up_brake_pressure ? 1U : 0U);
-    writeBitsLE(frame.data, 12, 1, params::vehicle.acc_related_error ? 1U : 0U);
-    writeBitsLE(frame.data, 13, 1, params::vehicle.receipt_for_acc_message ? 1U : 0U);
-    writeBitsLE(frame.data, 14, 1, params::vehicle.driver_braking ? 1U : 0U);
-    writeBitsLE(frame.data, 15, 1, params::vehicle.regulator_error_fdr ? 1U : 0U);
-    writeBitsLE(frame.data, 16, 9, rawAcc);
-    writeBitsLE(frame.data, 25, 1, params::vehicle.error_driver_brake_detection ? 1U : 0U);
-    writeBitsLE(frame.data, 30, 2, params::vehicle.multiplex_byte4 & 0x03U);
-    writeBitsLE(frame.data, 32, 8, rawBrake);
+    const uint8_t t = params::vehicle.abs2_time_ms;
+    writeBitsLE(frame.data, 0, 11, params::vehicle.wheel_pulses_vl & 0x07FFU);
+    writeBitsLE(frame.data, 13, 3, params::vehicle.abs2_counter & 0x07U);
+    writeBitsLE(frame.data, 16, 11, params::vehicle.wheel_pulses_vr & 0x07FFU);
+    writeBitsLE(frame.data, 29, 1, params::vehicle.abs2_init_ok ? 1U : 0U);
+    writeBitsLE(frame.data, 30, 2, (t >> 6) & 0x03U);
+    writeBitsLE(frame.data, 32, 11, params::vehicle.wheel_pulses_hl & 0x07FFU);
+    writeBitsLE(frame.data, 45, 3, (t >> 3) & 0x07U);
+    writeBitsLE(frame.data, 48, 11, params::vehicle.wheel_pulses_hr & 0x07FFU);
+    writeBitsLE(frame.data, 61, 3, t & 0x07U);
 }
 
 bool decode986Vehicle0x510(const CANMessage &frame) {
@@ -240,7 +233,10 @@ bool decode986Vehicle0x510(const CANMessage &frame) {
         return false;
     }
 
-    params::vehicle.vehicle_speed_510 = readBitsLE(frame.data, 0, 16) * 0.250264f - 4100.17f;
+    // Issue #14: the former 16-bit decode with offset -4100.17 included the valid bit 14
+    // (-4100 km/h in the first second, 0.155 km/h at standstill).
+    params::vehicle.vehicle_speed_510 = readBitsLE(frame.data, 0, 14) * 0.25f;
+    params::vehicle.vehicle_speed_510_valid = readBitsLE(frame.data, 14, 1) != 0;
     params::vehicle.indicator_left = readBitsLE(frame.data, 20, 1) != 0;
     params::vehicle.indicator_right = readBitsLE(frame.data, 21, 1) != 0;
     params::vehicle.tempomat_button = readBitsLE(frame.data, 23, 1) != 0;
@@ -256,8 +252,12 @@ void encode986Vehicle0x510(CANMessage &frame) {
         frame.data[i] = 0;
     }
 
-    const uint16_t rawSpeed = clampU16((int32_t)((params::vehicle.vehicle_speed_510 + 4100.17f) / 0.250264f + 0.5f));
-    writeBitsLE(frame.data, 0, 16, rawSpeed);
+    uint16_t rawSpeed = clampU16((int32_t)(params::vehicle.vehicle_speed_510 / 0.25f + 0.5f));
+    if (rawSpeed > 0x3FFFU) {
+        rawSpeed = 0x3FFFU;
+    }
+    writeBitsLE(frame.data, 0, 14, rawSpeed);
+    writeBitsLE(frame.data, 14, 1, params::vehicle.vehicle_speed_510_valid ? 1U : 0U);
     writeBitsLE(frame.data, 20, 1, params::vehicle.indicator_left ? 1U : 0U);
     writeBitsLE(frame.data, 21, 1, params::vehicle.indicator_right ? 1U : 0U);
     writeBitsLE(frame.data, 23, 1, params::vehicle.tempomat_button ? 1U : 0U);

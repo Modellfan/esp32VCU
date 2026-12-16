@@ -163,23 +163,17 @@ Die VCU ersetzt das Motorsteuergerät; Werte sind Ausgaben ans Kombi. Setzbar ü
 
 | API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
-| `acceleration` | Längsbeschleunigung | g | RX | Fzg/Fzg; Uhr/Runde (als Ersatz für „Delta“, Fehler) | Uhr |  |  |
-| `yaw_rate` | Gierrate | °/s | RX | – | Uhr |  |  |
-| `yaw_rate_sign` | Gierrate | °/s | RX | – | Uhr |  |  |
-| `driver_braking` | Fahrer bremst (**falsch dekodiert: Zählerbit**, [986 #2](porsche_986_messages.md#offene-punkte)) | bool | RX | [E]Adjust/Info, [E]Cluster/Inputs | – |  |  |
-| `brake_normal_or_offset` | Bremsdruck/Offset | % | RX | [E]Adjust/Drive | – |  |  |
-| `no_actively_built_up_brake_pressure` | Status- und Fehlerbits ABS_2 | – | RX | [E]Adjust/Info, [E]Cluster/Inputs (`receipt_for_acc_message`) | – |  |  |
-| `acc_related_error` | Status- und Fehlerbits ABS_2 | – | RX | [E]Adjust/Info, [E]Cluster/Inputs (`receipt_for_acc_message`) | – |  |  |
-| `receipt_for_acc_message` | Status- und Fehlerbits ABS_2 | – | RX | [E]Adjust/Info, [E]Cluster/Inputs (`receipt_for_acc_message`) | – |  |  |
-| `regulator_error_fdr` | Status- und Fehlerbits ABS_2 | – | RX | [E]Adjust/Info, [E]Cluster/Inputs (`receipt_for_acc_message`) | – |  |  |
-| `error_driver_brake_detection` | Status- und Fehlerbits ABS_2 | – | RX | [E]Adjust/Info, [E]Cluster/Inputs (`receipt_for_acc_message`) | – |  |  |
-| `multiplex_byte4` | Status- und Fehlerbits ABS_2 | – | RX | [E]Adjust/Info, [E]Cluster/Inputs (`receipt_for_acc_message`) | – |  |  |
+| `wheel_pulses_vl`, `wheel_pulses_vr`, `wheel_pulses_hl`, `wheel_pulses_hr` | Radimpulszähler 11 bit, ~41,8 mm je Impuls, Überlauf 2048 (vorne/hinten offen, 986 #3, Issue #3) | – | RX | [E]Fzg | Trip-Strecke (#41) |  | seit 2026-12-16 (#11), ersetzt die falsch dekodierten `acceleration`, `yaw_rate`, `driver_braking` u. a. |
+| `abs2_counter` | Botschaftszähler 3 bit | – | RX | [E]Fzg | – |  |  |
+| `abs2_init_ok` | 0 nur im ersten Frame nach ABS-Start (Bedeutung angenommen) | bool | RX | [E]Fzg | – |  |  |
+| `abs2_time_ms` | Zeitstempel 8 bit (hi·64 + mid·8 + lo) | ms | RX | [E]Fzg | – |  |  |
 
 #### 0x510 InstrCluster_1 (Kombi) · Sender Kombi
 
 | API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
-| `vehicle_speed_510` | Geschwindigkeit Kombi | km/h | RX | Fzg/Fzg, Uhr/Trip, [E]Adjust/Drive, [E]Cluster/Power, Cluster/Accel; Ladeerkennung der UI | Fzg/Fzg |  |  |
+| `vehicle_speed_510` | Geschwindigkeit Kombi (Bits 0–13 · 0,25 km/h, #14) | km/h | RX | Fzg/Fzg, Uhr/Trip, [E]Adjust/Drive, [E]Cluster/Power, Cluster/Accel; Ladeerkennung der UI | Fzg/Fzg |  |  |
+| `vehicle_speed_510_valid` | Bit 14: 0 etwa 1 s nach Kombi-Start, dann 1 (Gültig-Bit vermutet) | bool | RX | [E]Fzg | – |  |  |
 | `indicator_left` | Blinker | bool | RX | Fzg/Fzg | Home |  |  |
 | `indicator_right` | Blinker | bool | RX | Fzg/Fzg | Home |  |  |
 | `tempomat_button` | Tempomat- und Lenkradtasten | bool | RX | [E]Adjust/Info, [E]Cluster/Inputs | Bedienung der UI? (offen) |  |  |
@@ -486,7 +480,7 @@ Referenz README (CAN-Hardware), VCU-DEC-016. Anzeige heute nur auf der Testseite
 
 Befunde aus dem Abgleich PWA ↔ Firmware:
 - Die PWA sucht Akku- und Ladewerte unter erfundenen Namen (`battery_soc`, `soc`, `charge_power_kw`, `plug_connected`, `charging_active` …). Die Firmware liefert `battery_soc_pct`, `battery_charge_power_w`, `battery_charging_active`. Deshalb zeigen Home, Fzg/Akku, Fzg/Laden und EFluss heute keine CAN0-Werte, sondern Ersatzrechnungen aus `sdu_udc`·`sdu_idc` bzw. feste Platzhalter (SoC 28 %, 193 kW).
-- Uhr/Trip nutzt die Laufzeit des Umrichters als Fahrzeit, Uhr/Runde `cluster_counter` und `acceleration` als Rundenzahl und Delta.
+- Uhr/Trip nutzt die Laufzeit des Umrichters als Fahrzeit (Uhr/Runde wird ohne GPS ausgeblendet, #38; `acceleration` gibt es seit #11 nicht mehr).
 - Fzg/Laden bezeichnet das Tankanzeigen-Poti als „Pilot output“.
 - Doppelte Namen in der Signaltabelle (Abschnitt 3 und 5.1, Aliasse in Klammern) und LTE-Felder sind Kandidaten zum Aufräumen.
 

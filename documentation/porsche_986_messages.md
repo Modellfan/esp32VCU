@@ -18,7 +18,7 @@ Zykluszeiten aus dem Standmitschnitt `can_logs/986_log_stand.csv` (Originalfahrz
 | [0x7A0](#msg-0x7a0) | [Unknown_7A0](#msg-0x7a0) | ECU | von der VCU gesendet (statt DME) | 10 ms | 0 | - |
 | [0x2A8](#msg-0x2a8) | [Vehicle_Speed](#msg-0x2a8) | ABS_PSM | vom Fahrzeug empfangen | 20 ms | 8 | - |
 | [0x1A0](#msg-0x1a0) | [ABS_1](#msg-0x1a0) | ABS_PSM | vom Fahrzeug empfangen | 20 ms | 21 | - |
-| [0x4A1](#msg-0x4a1) | [ABS_2](#msg-0x4a1) | ABS_PSM | vom Fahrzeug empfangen | 100 ms | 9 | #3 |
+| [0x4A1](#msg-0x4a1) | [ABS_2](#msg-0x4a1) | ABS_PSM | vom Fahrzeug empfangen | 100 ms | 9 | - |
 | [0x510](#msg-0x510) | [InstrCluster_1](#msg-0x510) | INSTR | vom Fahrzeug empfangen | 20 ms | 9 | #4 |
 | [0x520](#msg-0x520) | [InstrCluster_2](#msg-0x520) | INSTR | vom Fahrzeug empfangen | 20 ms | 9 | #5 |
 | [0x440](#msg-0x440) | [AT_Line1](#msg-0x440) | TCU | vom Fahrzeug empfangen | - | 1 | - |
@@ -29,7 +29,6 @@ Zykluszeiten aus dem Standmitschnitt `can_logs/986_log_stand.csv` (Originalfahrz
 
 Arbeitsliste fürs Reverse Engineering (aus den `OPEN`-Kommentaren der DBC).
 
-- **#3** ([0x4A1](#msg-0x4a1)): front/rear assignment of the pulse counters (left/right clear) and meaning of bit 29.
 - **#4** ([0x510](#msg-0x510)): bits 40 and 43 always 1 in all logs incl. start-up; bit 45 set only in 986start and the first 4 s of 20261119_stand (before an ignition cycle); Tempomat and steering-wheel buttons never seen set.
 - **#5** ([0x520](#msg-0x520)): weights of slots 1-3 (64/4096/262144 assumed: 20 952 km at the end of fahrt2) and total vs trip odometer - compare with an odometer photo; meaning of byte 2.
 - **#6** ([0x280](#msg-0x280)): meaning of bytes 1, 4, 6, 7 (VW PQ Motor_1: inner torque, inner torque without intervention, mechanical loss torque, driver torque request) needs the original DME at different pedal positions with the engine running; whether the VCU should copy byte 1 bit 12 and byte 5 = 0 is open.
@@ -158,7 +157,7 @@ Keine Signale bekannt (nur Rohbytes).
 
 Sender: ABS_PSM · DLC 8 · Zyklus 20 ms (Original) · [zur Übersicht](#übersicht)
 
-0x2A8. Wheel speeds, legacy 15-bit variant. Stationary log only: values not verified while driving.
+0x2A8. Wheel speeds, legacy 15-bit variant. Verified while driving (fahrt1/fahrt2, 2026-12-16): each wheel r = 0.9998-0.9999 with BR1_Rad_kmh and matches the 0x4A1 pulse counter of the same wheel.
 
 | Signal | Start | Len | Byteorder | Typ | Faktor | Offset | Bereich | Einheit | Empfänger | Kommentar | Werte |
 | --- | ---: | ---: | --- | --- | ---: | ---: | --- | --- | --- | --- | --- |
@@ -200,20 +199,18 @@ Sender: ABS_PSM · DLC 8 · Zyklus 20 ms (Original) · [zur Übersicht](#übersi
 | `BR1_ASRMo_sl` | 32 | 8 | Intel | U8 | 0.39 | 0 | 0 … 99.06 | % | INSTR | ASR torque limit request (slow); 0xFE = no limit, down to 34 % during ASR events. The VCU does not act on it. | - |
 | `BR1_ASRMo_fa` | 40 | 8 | Intel | U8 | 0.39 | 0 | 0 … 99.06 | % | INSTR | ASR torque limit request (fast), equal to or below BR1_ASRMo_sl. | - |
 | `BR1_Zaehler` | 48 | 8 | Intel | U8 | 1 | 0 | 0 … 255 | - | INSTR | 8-bit message counter, +1 per frame (all logs). | - |
-| `BR1_Querbeschl` | 56 | 8 | Intel | U8 | 0.1 | -12.8 | -12.8 … 12.7 | m/s2 | INSTR | Lateral acceleration (PSM sensor), + = left turn; r = 0.88 with the lateral acceleration from the 0x2A8 wheel speeds (fahrt2), none with longitudinal. About 0x7D at standstill, 0x00 while initialising. Scale/offset estimated - OPEN (986 #1): verify in a steady corner. | - |
+| `BR1_Querbeschl` | 56 | 8 | Intel | U8 | 0.1 | -12.8 | -12.8 … 12.7 | m/s2 | INSTR | Lateral acceleration (PSM sensor), + = left turn; r = 0.88 with the lateral acceleration from the 0x2A8 wheel speeds (fahrt2), none with longitudinal. About 0x7D at standstill, 0x00 while initialising. Lateral acceleration, not yaw rate (2026-12-16): against v*yaw from the wheel pulses the slope is about 1.0 at 5-60 km/h and independent of speed, against the yaw rate it grows with speed (4.9 -> 11.5). No field on CAN1 correlates with longitudinal acceleration (dv/dt, best \|r\| 0.26-0.39, ASR event bits) and none with yaw rate except this one and the steering angle: the 986 PSM sends neither on CAN1. Scale/offset estimated - OPEN (986 #1): verify in a steady corner. | - |
 
 <a id="msg-0x4a1"></a>
 ### 0x4A1 ABS_2
 
 Sender: ABS_PSM · DLC 8 · Zyklus 100 ms (Original) · [zur Übersicht](#übersicht)
 
-0x4A1. Four 16-bit words with an 11-bit wheel pulse counter each (resolved #2, #3, logs 2026-11-19): +1 per about 41.8 mm, wraps at 2048, all 0 at standstill; increment vs vehicle speed r = 0.9997. Bits 11, 12, 27, 28, 43, 44, 59, 60 always 0. Bits 13-15 frame counter; bits 30-31/45-47/61-63 an 8-bit millisecond time stamp (hi*64 + mid*8 + lo, +100/101 per frame, also at standstill). Driver braking is not in this message (see 0x1A0 BR1_Lichtschalt).
-
-- **Offen (#3):** front/rear assignment of the pulse counters (left/right clear) and meaning of bit 29.
+0x4A1. Four 16-bit words with an 11-bit wheel pulse counter each (resolved #2, #3, logs 2026-11-19): +1 per about 41.8 mm, wraps at 2048, all 0 at standstill; increment vs vehicle speed r = 0.9997. Bits 11, 12, 27, 28, 43, 44, 59, 60 always 0. Bits 13-15 frame counter; bits 30-31/45-47/61-63 an 8-bit millisecond time stamp (hi*64 + mid*8 + lo, +100/101 per frame, also at standstill). Driver braking is not in this message (see 0x1A0 BR1_Lichtschalt). Front/rear resolved (#3, 2026-12-16): bits 0/16 = front axle, bits 32/48 = rear (driven) axle: under hard acceleration (dv/dt > 2 m/s2) the rear pair runs 2.3-2.8 % faster than the front pair, when braking 0.7 % slower; bits 16/48 run faster in left turns (BR1_Querbeschl > 0), so 16/48 = right. Matches 0x2A8 LF/RF/LR/RR. Pulse-derived speeds: front 1.005-1.009, rear 1.016-1.019 x BR1_Rad_kmh (different tyre circumference). OPEN: meaning of bit 29.
 
 | Signal | Start | Len | Byteorder | Typ | Faktor | Offset | Bereich | Einheit | Empfänger | Kommentar | Werte |
 | --- | ---: | ---: | --- | --- | ---: | ---: | --- | --- | --- | --- | --- |
-| `Radimpulse_VL` | 0 | 11 | Intel | U11 | 1 | 0 | 0 … 2047 | - | INSTR | Cumulative wheel pulse counter, ~41.8 mm per count, wraps at 2048 (front/rear OPEN, 986 #3). | - |
+| `Radimpulse_VL` | 0 | 11 | Intel | U11 | 1 | 0 | 0 … 2047 | - | INSTR | Cumulative wheel pulse counter, ~41.8 mm per count, wraps at 2048 (front left, see message comment). | - |
 | `ABS2_Zaehler` | 13 | 3 | Intel | U3 | 1 | 0 | 0 … 7 | - | INSTR | Frame counter, +1 per 100 ms frame. | - |
 | `Radimpulse_VR` | 16 | 11 | Intel | U11 | 1 | 0 | 0 … 2047 | - | INSTR | - | - |
 | `ABS2_Init_OK` | 29 | 1 | Intel | Bool | 1 | 0 | 0 … 1 | - | INSTR | 0 only in the first frame after ABS power-up (986start 14.85 s); meaning assumed. | - |

@@ -57,19 +57,19 @@ struct VehicleSignals {
     bool fine_check_rb = false;
     bool coarse_check_rb = false;
 
-    bool yaw_rate_sign = false;
-    float yaw_rate = 0.0f;
-    bool no_actively_built_up_brake_pressure = false;
-    bool acc_related_error = false;
-    bool receipt_for_acc_message = false;
-    bool driver_braking = false;
-    bool regulator_error_fdr = false;
-    float acceleration = 0.0f;
-    bool error_driver_brake_detection = false;
-    uint8_t multiplex_byte4 = 0;
-    float brake_normal_or_offset = 0.0f;
+    // 0x4A1 ABS_2 (DBC, issue #11): four 11-bit wheel pulse counters (~41.8 mm per count, wrap
+    // at 2048; front/rear assignment OPEN 986 #3), frame counter and 8-bit ms time stamp.
+    uint16_t wheel_pulses_vl = 0;
+    uint16_t wheel_pulses_vr = 0;
+    uint16_t wheel_pulses_hl = 0;
+    uint16_t wheel_pulses_hr = 0;
+    uint8_t abs2_counter = 0;
+    bool abs2_init_ok = false;
+    uint8_t abs2_time_ms = 0;
 
+    // 0x510 (DBC, issue #14): VehicleSpeed 0|14 x 0.25 km/h, bit 14 = valid (0 for ~1 s after start).
     float vehicle_speed_510 = 0.0f;
+    bool vehicle_speed_510_valid = false;
     bool indicator_left = false;
     bool indicator_right = false;
     bool tempomat_button = false;

@@ -2224,16 +2224,6 @@
     return porscheStatusValue(CONTACTOR_STATES[value] || ("State " + value));
   }
 
-  // Yaw rate: magnitude plus sign bit (986 DBC YawRate/YawRateSign; sign 1 shown as negative).
-  function porscheYawRateValue() {
-    const live = state.live || {};
-    const value = firstNumericField(live, ["yaw_rate"]);
-    if (value === null) {
-      return porscheValue("--", "rad/s");
-    }
-    return porscheValue((live.yaw_rate_sign ? -value : value).toFixed(3), "rad/s");
-  }
-
   function porscheSduUptimeValue() {
     const live = state.live || {};
     const seconds = firstNumericField(live, ["sdu_uptime_s"]);
@@ -2372,8 +2362,6 @@
         porscheRows(withEngineeringSignals("vehicle", [
           { label: "Vehicle speed", detail: "Wheel speed", control: porscheLiveNumber(["vehicle_speed_510"], 1, "km/h") },
           { label: "Steering angle", detail: "Wheel angle", control: porscheLiveNumber(["lenkwinkel_rb"], 1, "deg") },
-          { label: "Acceleration", detail: "Body sensor", control: porscheLiveNumber(["acceleration"], 3, "g") },
-          { label: "Yaw rate", detail: "Body sensor", control: porscheYawRateValue() },
           { label: "Outside temperature", detail: "Ambient air", control: porscheLiveNumber(["ambient_c"], 1, "\u00B0C") },
           // Issue #35 (drive test 2026-12-12): normal view = outside temperature plus driving data.
           { label: "Brake light switch", detail: "Brake pedal", control: porscheLiveBool(["brake_sw"], "On", "Off", "--"), engineeringOnly: true },
@@ -4531,9 +4519,6 @@
       return [
         "vehicle_speed_510",
         "lenkwinkel_rb",
-        "acceleration",
-        "yaw_rate",
-        "yaw_rate_sign",
         "brake_sw",
         "handbrake",
         "psm_button_lamp",
