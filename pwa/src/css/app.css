@@ -58,30 +58,6 @@ body {
   pointer-events: none;
 }
 
-.intro-splash-frame {
-  width: 100vw;  /* fill the radio screen (was capped at 1024 px) */
-  height: 100vh;  /* fallback: Chrome < 108 (radio: Chrome 87) has no dvh */
-  height: 100dvh;  /* fill the radio screen (was capped at 600 px) */
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  background: #000000;
-}
-
-.intro-splash-video {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  display: block;
-  background: #000000;
-  opacity: 0;
-  transition: opacity 80ms linear;
-}
-
-.intro-splash-video.is-ready {
-  opacity: 1;
-}
-
 .screen {
   width: 100vw;  /* fill the radio screen (was capped at 1024 px) */
   height: 100vh;  /* fallback: Chrome < 108 (radio: Chrome 87) has no dvh */
@@ -1436,6 +1412,64 @@ body {
   stroke-dasharray: none;
   animation: none;
   filter: drop-shadow(0 0 8px rgba(24, 202, 255, 0.62));
+}
+
+/* Line labels (user 2026-12-16: variant B, Porsche Design System): no box and no colour,
+   value in semibold (no thin cuts) with a small unit, caption below in sentence case and medium
+   contrast grey; text 50 % larger (user 2026-12-16); "sub" row always, "details" row only in engineering mode. */
+.energy-flow-label {
+  position: absolute;
+  z-index: 300;
+  display: grid;
+  gap: 1px;
+  pointer-events: none;
+  white-space: nowrap;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+}
+
+.energy-flow-label.is-right {
+  transform: translateX(-100%);
+  text-align: right;
+}
+
+.energy-flow-label-value {
+  color: #ffffff;
+  font-size: 42px;
+  font-weight: 600;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.energy-flow-label-value small {
+  margin-left: 4px;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 22px;
+  font-weight: 400;
+}
+
+.energy-flow-label-caption {
+  order: 2;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 21px;
+  font-weight: 400;
+}
+
+.energy-flow-label-sub,
+.energy-flow-label-detail {
+  order: 3;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.energy-flow-label.is-empty .energy-flow-label-value {
+  color: rgba(255, 255, 255, 0.4);
+}
+
+/* Battery with open contactors: dimmed and desaturated. */
+.energy-flow-item.is-dimmed {
+  opacity: 0.32 !important;
+  filter: grayscale(1);
 }
 
 .energy-flow-loading {

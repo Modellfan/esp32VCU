@@ -723,3 +723,127 @@ def test_trip_rows_show_dash_until_firmware_sends(page, server, api):
     for label in ["Distance", "Driving time", "Average consumption", "Net energy", "Energy out", "Energy recuperated"]:
         assert label in text, label
     assert page.evaluate("() => document.querySelector(\"[data-chart-key='trip_energy_regen_kwh']\").textContent") == "--kWh"
+
+
+def test_energy_flow_lines_and_labels_follow_live_values(page, server, api):
+    """Energy flow (user 2026-12-16): front junction box, heater and DC-DC wired in. Energy out of
+    the battery green (drive, junction box), into it blue and reversed (recuperation, charging);
+    charger, DC-DC and heater lines green with flow towards the load, else gray. The pipe animation
+    runs from the last to the first rendered point, so the rendered first point is the flow target.
+    Labels show kW, "Off" or "--"; SOC with the contactor state (only when not closed)."""
+    values = {"sdu_power_kw": 42.4, "battery_charge_power_w": 0, "heater_active": True,
+              "battery_pack_power_kw": 48.3, "dcdc_input_w": 400, "battery_soc_pct": 64.2,
+              "battery_contactor_state": 4}
+
+    def set_values(route):
+        response = route.fetch()
+        body = response.json()
+        body.update(values)
+        route.fulfill(response=response, json=body)
+
+    page.route(re.compile(r"/api/live"), set_values)
+    open_app(page, server)
+    goto_section(page, "ventilation")
+    page.wait_for_timeout(1500)
+    pipe_color = "(id) => document.querySelector(`[data-energy-image='${id}'] .coolant-pipe`).className"
+    first_point = "(id) => document.querySelector(`[data-energy-image='${id}'] .coolant-pipe`).style.left"
+    label = r"(id) => document.querySelector(`[data-energy-label='${id}']`).innerText.replace(/\s+/g, ' ')"
+    assert page.evaluate(label, "label_drive") == "Drive 42kW"
+    # Heater power from the shunt balance: battery - SDU - DC-DC + charger = 48.3 - 42.4 - 0.4 = 5.5
+    assert page.evaluate(label, "label_heater") == "Heater 5.5kW"
+    assert page.evaluate(label, "label_dcdc") == "DC-DC 0.40kW"
+    assert page.evaluate(label, "label_charge") == "Charger Off"
+    assert page.evaluate(label, "label_battery") == "Battery -48kW"  # display: + charging, - discharging
+    assert page.evaluate(label, "label_soc") == "Closed 64%"
+    battery_dimmed = "() => document.querySelector(\".energy-flow-item[data-energy-image='hv_battery']\").classList.contains('is-dimmed')"
+    assert not page.evaluate(battery_dimmed)
+    assert "green" in page.evaluate(pipe_color, "connection_battery_to_sdu")
+    assert "green" in page.evaluate(pipe_color, "connection_battery_to_junction")
+    battery_side = page.evaluate(first_point, "connection_battery_to_junction")
+    assert battery_side == "427px"  # flow target: junction box
+    assert page.evaluate(first_point, "connection_junction_to_heater") == "262px"  # flow target: heater
+    assert "gray" in page.evaluate(pipe_color, "connection_charger_to_junction")
+    assert page.evaluate("() => !document.querySelector(\"[data-energy-label='label_junction']\")")
+    assert "green" in page.evaluate(pipe_color, "connection_junction_to_heater")
+    assert "green" in page.evaluate(pipe_color, "connection_junction_to_dcdc")
+    for image in ["front_junction_box", "cabin_heater"]:
+        assert page.evaluate(f"() => document.querySelector(\"img[data-energy-image='{image}']\").naturalWidth") > 0
+
+    values.update({"sdu_power_kw": -12.0, "battery_charge_power_w": 7400, "heater_active": False,
+                   "battery_pack_power_kw": -19.0})
+    page.wait_for_timeout(1500)
+    assert page.evaluate(label, "label_drive") == "Recuperation 12kW"
+    assert page.evaluate(label, "label_charge") == "Charger 7.4kW"
+    assert page.evaluate(label, "label_battery") == "Battery 19kW"
+    assert "blue" in page.evaluate(pipe_color, "connection_battery_to_sdu")
+    assert "blue" in page.evaluate(pipe_color, "connection_battery_to_junction")
+    assert page.evaluate(first_point, "connection_battery_to_junction") == "668px"  # flow into the battery
+    assert "blue" in page.evaluate(pipe_color, "connection_charger_to_junction")
+    assert "blue" in page.evaluate(pipe_color, "connection_charge_port_to_charger")
+    assert "gray" in page.evaluate(pipe_color, "connection_junction_to_heater")
+    assert page.evaluate(label, "label_heater") == "Heater Off"
+
+    values.update({"battery_contactor_state": 2})
+    page.wait_for_timeout(1500)
+    assert page.evaluate(label, "label_soc") == "Precharge 64%"
+    values.update({"battery_contactor_state": 1})
+    page.wait_for_timeout(1500)
+    assert page.evaluate(battery_dimmed)
+    assert page.evaluate(label, "label_soc") == "Open 64%"
+
+    values.update({"sdu_power_kw": None, "stale": ["battery_charge_power_w"]})
+    page.wait_for_timeout(1500)
+    assert page.evaluate(label, "label_drive") == "Drive --kW"
+    assert page.evaluate(label, "label_charge") == "Charger --kW"
+    assert "gray" in page.evaluate(pipe_color, "connection_battery_to_sdu")
+    assert not page.probe.errors
+
+
+def test_energy_flow_animation_keeps_phase_across_updates(page, server, api):
+    """Energy flow (user 2026-12-16): live updates re-render the lines; the animation must not jump
+    back to the start (phase taken from the clock)."""
+    open_app(page, server)
+    goto_section(page, "ventilation")
+    page.wait_for_timeout(1500)
+    delay = "() => parseFloat(document.querySelector(\"[data-energy-image='connection_junction_to_dcdc'] .coolant-pipe\").style.getPropertyValue('--delay'))"
+    first = page.evaluate(delay)
+    page.wait_for_timeout(1300)
+    second = page.evaluate(delay)
+    assert first != second  # re-rendered with a later phase, not reset to the same start value
+    assert not page.probe.errors
+
+
+def test_start_screen_follows_loading_and_tap_skips(page, server, api):
+    """Start screen (user 2026-12-16, from the my Porsche app): outline builds up with the loading
+    progress up to 90 % without data, 100 % and hidden once data arrive; a tap skips it."""
+    api.fault("slow", delay_ms=2500)
+    page.goto(server + "/")
+    page.wait_for_timeout(1200)
+    pct = page.evaluate("() => parseInt(document.getElementById('introPct').textContent, 10)")
+    assert 20 <= pct <= 90, pct
+    assert page.evaluate("() => document.getElementById('screenRoot').hidden")
+    page.wait_for_selector("#screenRoot:not([hidden])", timeout=6000)
+
+    api.reset()
+    page.goto(server + "/")
+    page.wait_for_timeout(100)
+    if page.evaluate("() => !!document.getElementById('introSplash')"):
+        page.click("#introSplash", force=True)
+    page.wait_for_selector("#screenRoot:not([hidden])", timeout=1000)
+    assert not page.probe.errors
+
+
+def test_car_pictures_front_lit_and_rear(page, server, api):
+    """Car pictures (user 2026-12-16): home shows the front half with headlights on, the vehicle
+    tab the rear half with tail lights on."""
+    open_app(page, server)
+    page.wait_for_timeout(800)
+    assert page.evaluate("() => document.getElementById('homeHeroImage').getAttribute('src')").startswith("i/front-lit.webp")
+    assert page.evaluate("() => document.getElementById('homeHeroImage').naturalWidth") > 0
+    goto_section(page, "vehicle")
+    page.click(".tab[data-tab-index='3']")
+    page.wait_for_timeout(800)
+    rear = "() => document.querySelector('.pt-front-stage img')"
+    assert page.evaluate(rear + ".getAttribute('src')").startswith("i/rear.webp")
+    assert page.evaluate(rear + ".naturalWidth") > 0
+    assert not page.probe.errors

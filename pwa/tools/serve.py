@@ -18,6 +18,7 @@ Usage: python pwa/tools/serve.py [--root pwa/dist] [--port 8090]
 from __future__ import annotations
 
 import argparse
+import gzip
 import json
 import mimetypes
 import socket
@@ -73,6 +74,7 @@ def garbage_payload(snapshot: dict) -> dict:
 class Handler(BaseHTTPRequestHandler):
     server_version = "VCU-mock/1.0"
     root: Path = PWA_ROOT / "dist"
+    layout_source: Path | None = None
 
     def log_message(self, *args) -> None:  # quiet
         return
@@ -107,6 +109,8 @@ class Handler(BaseHTTPRequestHandler):
         # Like the firmware: writes only per POST with the header X-VCU: 1 (review B-08).
         url = urlsplit(self.path)
         path = unquote(url.path)
+        if path == "/api/energy-flow-layout":
+            return self._save_layout()
         if path not in ("/api/set", "/api/set-ecu", "/api/set-cluster"):
             return self._send(404, b"Not found", "text/plain")
         if self.headers.get("X-VCU") != "1":
@@ -222,6 +226,43 @@ class Handler(BaseHTTPRequestHandler):
             snapshot = {f: snapshot[f] for f in fields.split(",") if f in snapshot}
         self._json(snapshot)
 
+    def _save_layout(self) -> None:
+        """Energy flow editor (?energyEditor=1): takes only the geometry (position, size, rotation,
+        line points) of known items from the posted layout and merges it into pwa/src/e/layout.json
+        and the served copy, so an editor tab with an older layout cannot drop newer fields
+        (signals, labels). Only when started via main()."""
+        if self.layout_source is None:
+            return self._send(404, b"Not found", "text/plain")
+        try:
+            posted = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)))
+            if not isinstance(posted, dict) or not isinstance(posted.get("images"), list):
+                raise ValueError("layout without images")
+        except ValueError as exc:
+            return self._json({"error": str(exc)}, 400)
+
+        def merge(target: dict) -> int:
+            changed = 0
+            for group, keys in (("images", ("x", "y", "width", "height", "rotation", "points")),
+                                ("labels", ("x", "y"))):
+                items = {item.get("id"): item for item in posted.get(group) or [] if isinstance(item, dict)}
+                for item in target.get(group) or []:
+                    source = items.get(item.get("id"))
+                    for key in keys:
+                        if source is not None and key in source and item.get(key) != source[key]:
+                            item[key] = source[key]
+                            changed += 1
+            return changed
+
+        layout = json.loads(self.layout_source.read_text(encoding="utf-8"))
+        changed = merge(layout)
+        self.layout_source.write_text(json.dumps(layout, indent=2, ensure_ascii=False) + "\n",
+                                      encoding="utf-8", newline="\n")
+        served_path = self.root / "e" / "layout.json.gz"
+        served = json.loads(gzip.decompress(served_path.read_bytes()))
+        merge(served)
+        served_path.write_bytes(gzip.compress((json.dumps(served, indent=2, ensure_ascii=False) + "\n").encode("utf-8")))
+        self._json({"ok": True, "changed": changed, "file": str(self.layout_source)})
+
     def _static(self, path: str, versioned: bool = False) -> None:
         rel = path.lstrip("/")
         if rel == "" or rel.endswith("/"):
@@ -247,6 +288,7 @@ class Handler(BaseHTTPRequestHandler):
 def start(root: Path, host: str = "127.0.0.1", port: int = 0) -> tuple[ThreadingHTTPServer, str]:
     reset()
     Handler.root = root
+    Handler.layout_source = None
     server = ThreadingHTTPServer((host, port), Handler)
     server.daemon_threads = True
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -260,6 +302,7 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8090)
     args = parser.parse_args()
     server, base = start(Path(args.root), args.host, args.port)
+    Handler.layout_source = PWA_ROOT / "src" / "e" / "layout.json"
     print(f"serving {args.root} at {base}/")
     try:
         threading.Event().wait()

@@ -32,6 +32,8 @@ TEXT_SUFFIXES = {".html", ".css", ".js", ".json", ".svg"}
 NAME_PATTERN = re.compile(r"^/[a-z0-9._/-]+$")
 REF_PATTERN = re.compile(r"""["'(]((?:a|i|e|css|js)/[A-Za-z0-9._/-]+\.[a-z0-9]+)["')]""")
 EXCLUDE = {".DS_Store", "Thumbs.db"}
+# Not in git (trademark, .gitignore): the build works without them; the page hides a missing image.
+OPTIONAL_ASSETS = {"i/wordmark.webp"}
 SHELL = {"index.html", "sw.js", "manifest.json"}  # never versioned, always revalidated
 VERSIONED_REF = re.compile(r"""(["'(])((?:a|i|e|css|js)/[A-Za-z0-9._/-]+\.[a-z0-9]+)(["')])""")
 
@@ -72,7 +74,7 @@ def check_references(files: list[Path]) -> list[str]:
             continue
         text = path.read_text(encoding="utf-8")
         for ref in REF_PATTERN.findall(text):
-            if ref not in existing:
+            if ref not in existing and ref not in OPTIONAL_ASSETS:
                 errors.append(f"{path.relative_to(SRC).as_posix()}: missing asset '{ref}'")
         if path.name == "layout.json":
             layout = json.loads(text)

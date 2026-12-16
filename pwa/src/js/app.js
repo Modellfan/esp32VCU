@@ -1,7 +1,7 @@
 (function () {
   "use strict";
-  const INTRO_DURATION_MS = 1000;
-  const INTRO_MAX_MS = 6000;
+  const INTRO_PROGRESS_MS = 2400;  // time base of the progress until the first data arrive
+  const INTRO_MAX_MS = 6000;  // hide at the latest (VCU not reachable: app shows the error)
   const SET_GUARD_MS = 1500;
   const ERROR_AFTER_FAILURES = 2;
   const net = window.VcuNet;
@@ -31,7 +31,10 @@
   const valueRows = document.getElementById("valueRows");
   const metricBoard = document.getElementById("metricBoard");
   const introSplash = document.getElementById("introSplash");
-  const introSplashVideo = document.getElementById("introSplashVideo");
+  const introReveal = document.getElementById("introReveal");
+  const introPct = document.getElementById("introPct");
+  const introStatus = document.getElementById("introStatus");
+  const introWordmark = document.getElementById("introWordmark");
   const screenRoot = document.getElementById("screenRoot");
   const topbarTime = document.getElementById("topbarTime");
   const l1Icons = Array.from(document.querySelectorAll(".l1-icon"));
@@ -44,27 +47,60 @@
   const ENGINEERING_STORAGE_KEY = "touchEngineeringMode";
   const ENGINEERING_SECTIONS = ["ecu", "devices", "flow"];
   const bootState = {
-    introElapsed: false,
+    dataReady: false,
     windowLoaded: document.readyState === "complete",
-    hidden: false
+    hidden: false,
+    progress: 0,
+    startedAt: Date.now(),
+    timer: 0
   };
 
-  function tryHideIntroSplash() {
+  // Start screen (user 2026-12-16, from the my Porsche app): the progress follows the real
+  // loading (page loaded and first live data), runs to 90 % on its own until then and then
+  // quickly to 100 %; hidden at 100 %, at the latest after INTRO_MAX_MS. Tap skips.
+  function introReady() {
+    return bootState.windowLoaded && bootState.dataReady;
+  }
+
+  function tickIntroSplash() {
+    const ready = introReady();
+    const p = bootState.progress;
+    if (ready) {
+      bootState.progress = Math.min(100, p + Math.max(2.5, (100 - p) * 0.15));
+    } else {
+      const t = (Date.now() - bootState.startedAt) / INTRO_PROGRESS_MS;
+      const target = Math.min(90, 90 * (1 - Math.exp(-2.2 * t)));
+      bootState.progress = Math.max(p, p + (target - p) * 0.12);
+    }
+    const progress = bootState.progress;
+    const pct = Math.round(progress / 5) * 5;
+    if (introReveal) {
+      introReveal.style.clipPath = "inset(-30% 0 -30% " + (100 - progress).toFixed(2) + "%)";
+    }
+    if (introPct) {
+      introPct.textContent = pct + " %";
+    }
+    if (introStatus) {
+      introStatus.textContent = pct >= 100 ? "Ready" : progress < 35 ? "Starting …" : "Loading vehicle data …";
+    }
+    if (ready && progress >= 100) {
+      hideIntroSplash();
+    }
+  }
+
+  function hideIntroSplash() {
     if (bootState.hidden) {
       return;
     }
-    if (!bootState.introElapsed || !bootState.windowLoaded) {
-      return;
-    }
     bootState.hidden = true;
+    window.clearInterval(bootState.timer);
     if (screenRoot) {
       screenRoot.hidden = false;
     }
+    document.body.classList.remove("is-booting");
     if (!introSplash) {
-      document.body.classList.remove("is-booting");
       return;
     }
-    document.body.classList.remove("is-booting");
     introSplash.classList.add("is-hidden");
     window.setTimeout(function () {
       if (introSplash && introSplash.parentNode) {
@@ -73,30 +109,19 @@
     }, 220);
   }
 
-  if (introSplashVideo) {
-    const markIntroVideoReady = function () {
-      introSplashVideo.classList.add("is-ready");
-    };
-    introSplashVideo.addEventListener("loadeddata", markIntroVideoReady, { once: true });
-    introSplashVideo.addEventListener("playing", markIntroVideoReady, { once: true });
-    introSplashVideo.addEventListener("error", function () {
-      bootState.introElapsed = true;
-      tryHideIntroSplash();
+  if (introWordmark) {
+    // The wordmark is not in git; without it the start screen shows only the car.
+    introWordmark.addEventListener("error", function () {
+      introWordmark.hidden = true;
     }, { once: true });
   }
+  if (introSplash) {
+    introSplash.addEventListener("click", hideIntroSplash);
+  }
+  bootState.timer = window.setInterval(tickIntroSplash, 16);
 
   window.addEventListener("load", function () {
     bootState.windowLoaded = true;
-    if (introSplashVideo && introSplashVideo.paused && !introSplashVideo.ended) {
-      const playResult = introSplashVideo.play();
-      if (playResult && typeof playResult.catch === "function") {
-        playResult.catch(function () {
-          bootState.introElapsed = true;
-          tryHideIntroSplash();
-        });
-      }
-    }
-    tryHideIntroSplash();
   });
 
   function toNumber(value) {
@@ -880,7 +905,7 @@
 
   const sections = {
     home: {
-      image: "i/front.webp",
+      image: "i/front-lit.webp",  // rendering with headlights on (user 2026-12-16)
       tabs: [
         {
           label: "",
@@ -1874,6 +1899,7 @@
   }
 
   function markLiveSuccess() {
+    bootState.dataReady = true;
     state.failures = 0;
     state.error = "";
     state.lastSuccessAt = Date.now();
@@ -2385,7 +2411,8 @@
           { label: "Gear position", detail: "Drive state", control: porscheStatusValue(formatPrndValue((state.live || {}).prnd_pos)) }
         ])) +
       "</section>" +
-      porscheReferencePhoto("i/front.webp", "Vehicle reference") +
+      // Rear half with tail lights on (user 2026-12-16), framed like the home front view.
+      "<section class=\"pt-front-stage\" aria-label=\"Vehicle rear view\"><img src=\"i/rear.webp\" alt=\"Vehicle rear view\"></section>" +
     "</div>";
   }
 
@@ -2969,6 +2996,16 @@
     return "drive";
   }
 
+  // "dimWhen": {field, values} dims an image while the field has one of the values
+  // (battery: contactors open, init or fault).
+  function energyFlowImageDimmed(image) {
+    if (!image.dimWhen || !Array.isArray(image.dimWhen.values)) {
+      return false;
+    }
+    const value = energyFlowValue(image.dimWhen);
+    return value !== null && image.dimWhen.values.indexOf(Math.round(value)) !== -1;
+  }
+
   function energyFlowImageMarkup(layout, image) {
     const basePath = layout.assetsBasePath || "e/";
     if (image.type === "coolantPipePath") {
@@ -3028,7 +3065,7 @@
       escapeHtml(image.id || "") +
       "\">";
     if (!energyFlowEditorEnabled) {
-      return "<div class=\"energy-flow-item\" style=\"" +
+      return "<div class=\"energy-flow-item" + (energyFlowImageDimmed(image) ? " is-dimmed" : "") + "\" style=\"" +
         escapeHtml(style) +
         "\" data-energy-image=\"" +
         escapeHtml(image.id || "") +
@@ -3090,8 +3127,145 @@
     return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
   }
 
-  function energyFlowPipePathMarkup(layout, image) {
+  // Live value behind a line or label: {field, scale} or {terms: [{field, scale}, ...]} (sum, null
+  // as soon as one term is missing: a power balance with a gap would be wrong). Optional
+  // "clampMin" limits the result (balance noise). Booleans count as 1/0; null when missing or stale.
+  function energyFlowValue(spec) {
+    if (spec && Array.isArray(spec.terms)) {
+      let sum = 0;
+      for (let index = 0; index < spec.terms.length; index += 1) {
+        const value = energyFlowValue(spec.terms[index]);
+        if (value === null) {
+          return null;
+        }
+        sum += value;
+      }
+      return spec.clampMin == null ? sum : Math.max(Number(spec.clampMin), sum);
+    }
+    if (!spec || !spec.field) {
+      return null;
+    }
+    const live = state.live || {};
+    if (!Object.prototype.hasOwnProperty.call(live, spec.field) || isStaleField(live, spec.field)) {
+      return null;
+    }
+    const raw = live[spec.field];
+    if (raw === null || raw === undefined || raw === "") {
+      return null;
+    }
+    const numeric = typeof raw === "boolean" ? (raw ? 1 : 0) : toNumber(raw);
+    return numeric === null ? null : numeric * Number(spec.scale == null ? 1 : spec.scale);
+  }
+
+  // Energy flows from the first to the last point of a line. A line with "flow" runs only while
+  // |value| >= min (else gray) and reverses on negative values when "reversible" (recuperation,
+  // charging). The pipe animation moves from the last towards the first point, so the points
+  // are handed over in reverse. The editor keeps the stored order (point handles).
+  function energyFlowPipeLive(image) {
     const points = Array.isArray(image.points) ? image.points : [];
+    if (energyFlowEditorEnabled) {
+      return { points: points, color: image.color || "blue" };
+    }
+    if (!image.flow) {
+      return { points: points.slice().reverse(), color: image.color || "blue" };
+    }
+    const value = energyFlowValue(image.flow);
+    const min = Number(image.flow.min == null ? 0.1 : image.flow.min);
+    if (value === null || Math.abs(value) < min) {
+      return { points: points, color: "gray" };
+    }
+    const reversed = value < 0 && image.flow.reversible;
+    return {
+      points: reversed ? points : points.slice().reverse(),
+      color: value < 0 && image.flow.colorNegative ? image.flow.colorNegative : (image.color || "blue")
+    };
+  }
+
+  function energyFlowFormat(value, spec) {
+    if (value === null) {
+      return "--";
+    }
+    const shown = spec.abs ? Math.abs(value) : value;
+    const decimals = Number(spec.decimals == null ? 1 : spec.decimals);
+    return shown.toFixed(decimals);
+  }
+
+  // Line label (user 2026-12-16: variant B, Porsche Design System): value with unit, caption,
+  // optional "sub" row (always) and "details" row (engineering mode only).
+  function energyFlowLabelMarkup(label) {
+    if (!label || !label.value) {
+      return "";
+    }
+    const value = energyFlowValue(label.value);
+    let caption = label.caption || "";
+    if (value !== null && value < 0 && label.captionNegative) {
+      caption = label.captionNegative;
+    }
+    // "captionMap": {field, map} takes the caption from a status field (battery: contactor state).
+    if (label.captionMap && label.captionMap.map) {
+      const status = energyFlowValue(label.captionMap);
+      caption = (status === null ? "" : label.captionMap.map[String(Math.round(status))]) || caption;
+    }
+    let valueText;
+    let unit = label.value.unit || "";
+    if (label.value.states) {
+      valueText = value === null ? "--" : (value ? label.value.states[1] : label.value.states[0]);
+    } else {
+      valueText = energyFlowFormat(value, label.value);
+    }
+    // "gate": {field, text} shows the text instead of the value while the field is 0/false
+    // (heater off: no computed power).
+    if (label.gate && energyFlowValue(label.gate) === 0) {
+      valueText = label.gate.text || "Off";
+      unit = "";
+    }
+    const detailText = function (detail) {
+      return escapeHtml((detail.prefix || "") + energyFlowFormat(energyFlowValue(detail), detail) + " " + (detail.unit || ""));
+    };
+    // "sub": always visible small row (e.g. "of 11.0 kW"); "details": engineering mode only.
+    const sub = (Array.isArray(label.sub) ? label.sub : []).map(detailText).join(" · ");
+    const details = (state.engineeringMode && Array.isArray(label.details) ? label.details : []).map(detailText).join(" · ");
+    return "<div class=\"energy-flow-label is-" + escapeHtml(label.align || "left") +
+      (label.accent ? " is-" + escapeHtml(label.accent) : "") +
+      (value === null ? " is-empty" : "") +
+      "\" style=\"left:" + Number(label.x || 0) + "px;top:" + Number(label.y || 0) + "px\"" +
+      " data-energy-label=\"" + escapeHtml(label.id || "") + "\">" +
+        "<span class=\"energy-flow-label-caption\">" + escapeHtml(caption) + "</span>" +
+        "<span class=\"energy-flow-label-value\">" + escapeHtml(valueText) +
+          (unit ? "<small>" + escapeHtml(unit) + "</small>" : "") +
+        "</span>" +
+        (sub ? "<span class=\"energy-flow-label-sub\">" + sub + "</span>" : "") +
+        (details ? "<span class=\"energy-flow-label-detail\">" + details + "</span>" : "") +
+      "</div>";
+  }
+
+  function energyFlowLiveKeys(layout) {
+    const keys = [];
+    const add = function (spec) {
+      if (spec && spec.field) {
+        keys.push(spec.field);
+      }
+      if (spec && Array.isArray(spec.terms)) {
+        spec.terms.forEach(add);
+      }
+    };
+    (layout && Array.isArray(layout.images) ? layout.images : []).forEach(function (image) {
+      add(image.flow);
+      add(image.dimWhen);
+    });
+    (layout && Array.isArray(layout.labels) ? layout.labels : []).forEach(function (label) {
+      add(label.value);
+      add(label.gate);
+      add(label.captionMap);
+      (Array.isArray(label.sub) ? label.sub : []).forEach(add);
+      (Array.isArray(label.details) ? label.details : []).forEach(add);
+    });
+    return keys;
+  }
+
+  function energyFlowPipePathMarkup(layout, image) {
+    const pipe = energyFlowPipeLive(image);
+    const points = pipe.points;
     if (points.length < 2) {
       return "";
     }
@@ -3118,11 +3292,14 @@
     const flowSpanPx = Math.max(216, Number(image.flowSpan || 1512));
     const flowDurationSeconds = Math.max(0.35, flowSpanPx / Math.max(1, pixelsPerSecond));
     let cumulativeLength = 0;
+    // Every live update re-renders the page; a phase from the clock keeps the animation running
+    // where it was instead of jumping back to the start.
+    const phaseSeconds = (Date.now() / 1000) % flowDurationSeconds;
     const segments = points.slice(0, -1).map(function (point, index) {
-      const segmentDelay = -(cumulativeLength / Math.max(1, pixelsPerSecond));
+      const segmentDelay = -(cumulativeLength / Math.max(1, pixelsPerSecond)) - phaseSeconds;
       cumulativeLength += segmentLengths[index] || 1;
       return "<div class=\"coolant-pipe " +
-        escapeHtml(image.color || "blue") +
+        escapeHtml(pipe.color) +
         "\" data-pipe-segment=\"" +
         index +
         "\" style=\"" +
@@ -3219,6 +3396,7 @@
               return energyFlowVectorMarkup(vector, visibleVectors.has(vector.id));
             }).join("") +
           "</svg>" +
+          (Array.isArray(layout.labels) ? layout.labels.map(energyFlowLabelMarkup).join("") : "") +
         "</div>" +
       "</div>";
   }
@@ -4629,6 +4807,9 @@
         "charger_connected",
         "charge_port_connected"
       );
+      energyFlowLiveKeys(state.energyFlowLayout).forEach(function (key) {
+        keys.push(key);
+      });
     } else if (state.section === "flow") {
       window.VcuFlow.keys(currentTab().label).forEach(function (key) {
         keys.push(key);
@@ -4842,17 +5023,6 @@
   loadEnergyFlowLayout();
   renderView();
   window.setInterval(updateTopbarTime, 30000);
-  window.setTimeout(function () {
-    if (introSplashVideo) {
-      introSplashVideo.pause();
-    }
-    bootState.introElapsed = true;
-    tryHideIntroSplash();
-  }, INTRO_DURATION_MS);
-  window.setTimeout(function () {
-    bootState.introElapsed = true;
-    bootState.windowLoaded = true;
-    tryHideIntroSplash();
-  }, INTRO_MAX_MS);
+  window.setTimeout(hideIntroSplash, INTRO_MAX_MS);
   livePoller.start();
 })();

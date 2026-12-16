@@ -252,6 +252,19 @@ def update_dynamic_mock_state() -> None:
     vehicle_speed = round(86.5 + 9.8 * slow + 2.6 * fast, 1)
     dc_current = round(111.0 + 34.0 * medium + 9.5 * fast, 3)
     dc_voltage = round(356.5 + 14.2 * slow + 3.6 * fast, 3)
+    heater_on = tick % 20 < 12
+    # Energy flow preview, 60 s cycle: precharge (0-1 s), drive with recuperation at 30-34 s,
+    # charging at 40-59 s (motor off, charger feeds loads and battery).
+    phase = tick % 60
+    charging = phase >= 40
+    if charging:
+        sdu_power_w = 0.0
+    elif 30 <= phase < 35:
+        sdu_power_w = -15000.0 - 4000.0 * pulse
+    else:
+        sdu_power_w = dc_voltage * dc_current
+    charge_power_w = 7400.0 + 300.0 * slow if charging else 0.0
+    loads_w = 420 + 90 * pulse + (5500 if heater_on else 0)
     heatsink_temp = round(46.2 + 5.8 * pulse + 0.7 * slow, 2)
     motor_temp = round(57.0 + 7.4 * pulse + 1.2 * medium, 2)
     sdu_speed = int(round(4210 + 780 * medium + 130 * fast))
@@ -386,6 +399,22 @@ def update_dynamic_mock_state() -> None:
             "sdu_il2rms": sdu_il2rms,
             "sdu_boostcalc": sdu_boostcalc,
             "sdu_fweakcalc": sdu_fweakcalc,
+            # Energy flow: VCU-computed SDU power, BMS pack values, DC-DC and heater.
+            "sdu_power_kw": round(sdu_power_w * 0.001, 2),
+            # Shunt balance: battery = SDU + DC-DC + heater (5.5 kW while on).
+            "battery_pack_voltage_v": round(dc_voltage - 1.5, 1),
+            "battery_pack_current_a": round((sdu_power_w + loads_w - charge_power_w) / dc_voltage, 1),
+            "battery_pack_power_kw": round((sdu_power_w + loads_w - charge_power_w) * 0.001, 2),
+            "battery_soc_pct": round(64.0 + 2.0 * slow, 1),
+            "battery_contactor_state": [2, 3][phase] if phase < 2 else 4,
+            "battery_charge_power_w": int(round(charge_power_w)),
+            "battery_charging_active": charging,
+            "battery_plug_connected": charging,
+            "battery_charge_power_max_w": 11000,
+            "dcdc_input_w": int(round(420 + 90 * pulse)),
+            "dcdc_output_v": round(13.9 + 0.2 * slow, 2),
+            "dcdc_output_a": round(28.0 + 6.0 * pulse, 1),
+            "heater_active": heater_on,
             "cluster_needle_position": int(round(clamp(114 + 10 * medium + 3 * fast, 0.0, 255.0))),
             "cluster_total_fuel_l": round(7.18 + 0.06 * slow, 3),
             "cluster_heatsink_temp_critical": heatsink_temp >= 52.0,

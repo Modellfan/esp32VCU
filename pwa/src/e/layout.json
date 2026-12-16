@@ -39,7 +39,15 @@
       "rotation": 90,
       "opacity": 0.74,
       "zIndex": 50,
-      "fit": "contain"
+      "fit": "contain",
+      "dimWhen": {
+        "field": "battery_contactor_state",
+        "values": [
+          0,
+          1,
+          7
+        ]
+      }
     },
     {
       "id": "drive_unit",
@@ -58,8 +66,8 @@
       "id": "charger_unit",
       "file": "charger.webp",
       "label": "On-board charger",
-      "x": 212,
-      "y": 201,
+      "x": 216,
+      "y": 159,
       "width": 116,
       "height": 116,
       "rotation": 90,
@@ -71,11 +79,11 @@
       "id": "charger",
       "file": "dcdc.webp",
       "label": "Charger / DC-DC module",
-      "x": 186,
-      "y": 233,
+      "x": 174,
+      "y": 365,
       "width": 124,
       "height": 124,
-      "rotation": 90,
+      "rotation": 180,
       "opacity": 0.9,
       "zIndex": 33,
       "fit": "contain"
@@ -107,9 +115,35 @@
       "fit": "contain"
     },
     {
+      "id": "front_junction_box",
+      "file": "junction-box.webp",
+      "label": "Front junction box",
+      "x": 339,
+      "y": 274,
+      "width": 110,
+      "height": 110,
+      "rotation": 90,
+      "opacity": 0.9,
+      "zIndex": 36,
+      "fit": "contain"
+    },
+    {
+      "id": "cabin_heater",
+      "file": "heater.webp",
+      "label": "Cabin heater",
+      "x": 173,
+      "y": 282,
+      "width": 90,
+      "height": 90,
+      "rotation": 0,
+      "opacity": 0.9,
+      "zIndex": 35,
+      "fit": "contain"
+    },
+    {
       "id": "connection_battery_to_sdu",
       "type": "coolantPipePath",
-      "label": "Battery to SDU animated connection",
+      "label": "Battery to SDU (drive, reversed on regen)",
       "points": [
         {
           "x": 764,
@@ -131,43 +165,88 @@
       "thickness": 8,
       "opacity": 0.95,
       "zIndex": 120,
-      "color": "blue",
+      "color": "green",
       "speed": "3.4s",
-      "file": ""
+      "file": "",
+      "flow": {
+        "field": "sdu_power_kw",
+        "min": 0.2,
+        "reversible": true,
+        "colorNegative": "blue"
+      }
     },
     {
       "id": "connection_charge_port_to_charger",
       "type": "coolantPipePath",
-      "label": "Charge port to charger animated connection",
+      "label": "Charge port to charger",
       "points": [
         {
           "x": 276,
-          "y": 136
+          "y": 132
         },
         {
           "x": 276,
-          "y": 221
+          "y": 170
         }
       ],
       "thickness": 8,
       "opacity": 0.95,
       "zIndex": 121,
-      "color": "green",
+      "color": "blue",
       "speed": "3.4s",
-      "file": ""
+      "file": "",
+      "flow": {
+        "field": "battery_charge_power_w",
+        "scale": 0.001,
+        "min": 0.1
+      }
     },
     {
-      "id": "connection_charger_to_battery",
+      "id": "connection_charger_to_junction",
       "type": "coolantPipePath",
-      "label": "Charger to battery animated connection",
+      "label": "Charger to front junction box",
       "points": [
         {
           "x": 306,
-          "y": 247
+          "y": 225
         },
         {
-          "x": 669,
-          "y": 249
+          "x": 340,
+          "y": 225
+        },
+        {
+          "x": 340,
+          "y": 295
+        },
+        {
+          "x": 362,
+          "y": 295
+        }
+      ],
+      "thickness": 8,
+      "opacity": 0.95,
+      "zIndex": 121,
+      "color": "blue",
+      "speed": "3.4s",
+      "file": "",
+      "flow": {
+        "field": "battery_charge_power_w",
+        "scale": 0.001,
+        "min": 0.1
+      }
+    },
+    {
+      "id": "connection_battery_to_junction",
+      "type": "coolantPipePath",
+      "label": "Battery to front junction box (shunt minus SDU; reversed while charging)",
+      "points": [
+        {
+          "x": 668,
+          "y": 302
+        },
+        {
+          "x": 427,
+          "y": 302
         }
       ],
       "thickness": 8,
@@ -175,7 +254,80 @@
       "zIndex": 121,
       "color": "green",
       "speed": "3.4s",
-      "file": ""
+      "file": "",
+      "flow": {
+        "terms": [
+          {
+            "field": "battery_pack_power_kw"
+          },
+          {
+            "field": "sdu_power_kw",
+            "scale": -1
+          }
+        ],
+        "min": 0.05,
+        "reversible": true,
+        "colorNegative": "blue"
+      }
+    },
+    {
+      "id": "connection_junction_to_dcdc",
+      "type": "coolantPipePath",
+      "label": "Front junction box to DC-DC",
+      "points": [
+        {
+          "x": 362,
+          "y": 356
+        },
+        {
+          "x": 320,
+          "y": 356
+        },
+        {
+          "x": 320,
+          "y": 428
+        },
+        {
+          "x": 290,
+          "y": 428
+        }
+      ],
+      "thickness": 8,
+      "opacity": 0.95,
+      "zIndex": 121,
+      "color": "green",
+      "speed": "3.4s",
+      "file": "",
+      "flow": {
+        "field": "dcdc_input_w",
+        "scale": 0.001,
+        "min": 0.02
+      }
+    },
+    {
+      "id": "connection_junction_to_heater",
+      "type": "coolantPipePath",
+      "label": "Front junction box to cabin heater",
+      "points": [
+        {
+          "x": 362,
+          "y": 326
+        },
+        {
+          "x": 262,
+          "y": 326
+        }
+      ],
+      "thickness": 8,
+      "opacity": 0.95,
+      "zIndex": 121,
+      "color": "green",
+      "speed": "3.4s",
+      "file": "",
+      "flow": {
+        "field": "heater_active",
+        "min": 0.5
+      }
     }
   ],
   "vectors": [],
@@ -192,5 +344,159 @@
       "visibleVectors": [],
       "accentColor": "#b6ff00"
     }
-  }
+  },
+  "labels": [
+    {
+      "id": "label_drive",
+      "x": 772,
+      "y": 72,
+      "caption": "Drive",
+      "captionNegative": "Recuperation",
+      "value": {
+        "field": "sdu_power_kw",
+        "unit": "kW",
+        "decimals": 0,
+        "abs": true
+      },
+      "details": [
+        {
+          "field": "sdu_udc",
+          "unit": "V",
+          "decimals": 0
+        },
+        {
+          "field": "sdu_idc",
+          "unit": "A",
+          "decimals": 0
+        }
+      ]
+    },
+    {
+      "id": "label_battery",
+      "x": 672,
+      "y": 425,
+      "caption": "Battery",
+      "value": {
+        "field": "battery_pack_power_kw",
+        "unit": "kW",
+        "decimals": 0,
+        "scale": -1
+      },
+      "details": [
+        {
+          "field": "battery_soc_pct",
+          "unit": "%",
+          "decimals": 0
+        },
+        {
+          "field": "battery_pack_voltage_v",
+          "unit": "V",
+          "decimals": 0
+        },
+        {
+          "field": "battery_pack_current_a",
+          "unit": "A",
+          "decimals": 0
+        }
+      ]
+    },
+    {
+      "id": "label_charge",
+      "x": 232,
+      "y": 96,
+      "align": "right",
+      "caption": "Charger",
+      "value": {
+        "field": "battery_charge_power_w",
+        "scale": 0.001,
+        "unit": "kW",
+        "decimals": 1
+      },
+      "gate": {
+        "field": "battery_charge_power_w",
+        "text": "Off"
+      }
+    },
+    {
+      "id": "label_dcdc",
+      "x": 200,
+      "y": 470,
+      "caption": "DC-DC",
+      "value": {
+        "field": "dcdc_input_w",
+        "scale": 0.001,
+        "unit": "kW",
+        "decimals": 2
+      },
+      "details": [
+        {
+          "field": "dcdc_output_v",
+          "unit": "V",
+          "decimals": 1
+        },
+        {
+          "field": "dcdc_output_a",
+          "unit": "A",
+          "decimals": 0
+        }
+      ]
+    },
+    {
+      "id": "label_heater",
+      "x": 182,
+      "y": 290,
+      "caption": "Heater",
+      "value": {
+        "terms": [
+          {
+            "field": "battery_pack_power_kw"
+          },
+          {
+            "field": "sdu_power_kw",
+            "scale": -1
+          },
+          {
+            "field": "dcdc_input_w",
+            "scale": -0.001
+          },
+          {
+            "field": "battery_charge_power_w",
+            "scale": 0.001
+          }
+        ],
+        "clampMin": 0,
+        "unit": "kW",
+        "decimals": 1
+      },
+      "gate": {
+        "field": "heater_active",
+        "text": "Off"
+      },
+      "align": "right"
+    },
+    {
+      "id": "label_soc",
+      "x": 800,
+      "y": 425,
+      "caption": "Closed",
+      "captionMap": {
+        "field": "battery_contactor_state",
+        "map": {
+          "0": "Open",
+          "1": "Open",
+          "2": "Precharge",
+          "3": "Precharge",
+          "4": "Closed",
+          "5": "Open",
+          "6": "Open",
+          "7": "Fault"
+        }
+      },
+      "value": {
+        "field": "battery_soc_pct",
+        "unit": "%",
+        "decimals": 0
+      }
+    }
+  ]
 }

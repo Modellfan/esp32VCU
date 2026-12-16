@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="a/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="a/apple-touch.png">
-<link rel="preload" as="image" href="i/intro.webp">
+<link rel="preload" as="image" href="i/car-outline.webp">
 <style>
 html, body {
   margin: 0;
@@ -45,31 +45,92 @@ body.is-booting #screenRoot[hidden] {
   pointer-events: none;
 }
 
-#introSplash .intro-splash-frame {
-  width: 100vw;  /* fill the radio screen (was capped at 1024 px) */
-  height: 100vh;  /* fallback: Chrome < 108 (radio: Chrome 87) has no dvh */
-  height: 100dvh;  /* fill the radio screen (was capped at 600 px) */
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  background: #000000;
+/* Start screen (user 2026-12-16, taken from the my Porsche app, UI-009 there): wordmark on
+   black, below it the 986 outline that builds up right to left with the loading progress,
+   spinning wheels, percentage and status. Tap skips. */
+#introSplash .splash-stack {
+  position: absolute;
+  left: 50%;
+  top: 24%;
+  transform: translateX(-50%);
+  width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
-
-#introSplash .intro-splash-image {
+#introSplash .splash-wordmark {
+  width: 100%;
+  height: auto;
+  animation: splash-fade-in 0.9s both;
+}
+#introSplash .splash-car {
+  position: relative;
+  width: 80%;
+  margin-top: 16%;
+}
+#introSplash .splash-car::before {
+  content: "";
+  display: block;
+  padding-top: 29.28%;  /* 366 / 1250 (Chrome 87 has no aspect-ratio) */
+}
+#introSplash .splash-car-layer {
+  position: absolute;
+  inset: 0;
+}
+#introSplash .splash-car-layer > img:first-child {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
-  display: block;
-  background: #000000;
 }
+#introSplash .splash-car-layer.is-base {
+  opacity: 0.14;
+}
+#introSplash .splash-wheel {
+  position: absolute;
+  width: 16%;
+  height: auto;
+  transform: translate(-50%, -50%);
+  animation: splash-spin 1s linear infinite;  /* car faces right: forward = clockwise */
+}
+#introSplash .splash-readout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 12%;
+  color: #ffffff;
+  font-family: "Segoe UI Variable", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+#introSplash .splash-pct {
+  font-size: 30px;
+  font-weight: 300;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+#introSplash .splash-status {
+  margin-top: 8px;
+  font-size: 16px;
+  letter-spacing: 0.02em;
+  color: #a9a9a9;
+}
+@keyframes splash-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes splash-spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
 </style>
 <title>eBoxster VCU</title>
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body class="is-booting">
-  <div class="intro-splash" id="introSplash" aria-hidden="true">
-    <div class="intro-splash-frame">
-      <img class="intro-splash-image" id="introSplashImage" src="i/intro.webp" alt="">
+  <div class="intro-splash" id="introSplash" role="status" aria-label="Loading">
+    <div class="splash-stack">
+      <img class="splash-wordmark" id="introWordmark" src="i/wordmark.webp" alt="">
+      <div class="splash-car">
+        <div class="splash-car-layer is-base"><img src="i/car-outline.webp" alt=""><img class="splash-wheel" src="i/wheel.webp" alt="" style="left:22.4%;top:82%"><img class="splash-wheel" src="i/wheel.webp" alt="" style="left:79.4%;top:82%"></div>
+        <div class="splash-car-layer" id="introReveal" style="clip-path:inset(-30% 0 -30% 100%)"><img src="i/car-outline.webp" alt=""><img class="splash-wheel" src="i/wheel.webp" alt="" style="left:22.4%;top:82%"><img class="splash-wheel" src="i/wheel.webp" alt="" style="left:79.4%;top:82%"></div>
+      </div>
+      <div class="splash-readout">
+        <div class="splash-pct" id="introPct">0 %</div>
+        <div class="splash-status" id="introStatus">Starting …</div>
+      </div>
     </div>
   </div>
   <main class="screen" id="screenRoot" hidden aria-label="Touchscreen dashboard 1024 by 600">
@@ -110,7 +171,7 @@ body.is-booting #screenRoot[hidden] {
         <section class="home-stage" id="homeStage" hidden aria-label="Home landing page">
           <div class="home-battery-slot" id="homeBatteryMount" aria-label="Battery overview"></div>
           <div class="home-hero">
-            <img id="homeHeroImage" src="i/front.webp" alt="Home hero image">
+            <img id="homeHeroImage" src="i/front-lit.webp" alt="Home hero image">
           </div>
         </section>
         <section class="coolant-stage" id="coolantStage" hidden aria-label="Coolant system overview">
