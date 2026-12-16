@@ -678,6 +678,29 @@ def test_selected_direction_in_vehicle_view(page, server, api):
         assert text in row.inner_text(), (raw, row.inner_text())
 
 
+def test_vehicle_tab_shows_driving_data_only(page, server, api):
+    """Issue #35: the Vehicle tab shows outside temperature plus driving data; gear, indicators,
+    PSM lamp, handbrake, brake light and light dimmer only in engineering mode."""
+    hidden = ["Gear position", "Indicator left", "Indicator right", "PSM lamp", "Handbrake",
+              "Brake light switch", "Light dimmer"]
+    open_app(page, server)
+    goto_section(page, "vehicle")
+    page.click(".tab:has-text('Vehicle')")
+    page.wait_for_timeout(800)
+    text = page.locator(".pt-list").inner_text()
+    for label in ["Vehicle speed", "Steering angle", "Acceleration", "Yaw rate", "Outside temperature"]:
+        assert label in text, label
+    for label in hidden:
+        assert label not in text, label
+    enable_engineering(page)
+    goto_section(page, "vehicle")
+    page.click(".tab:has-text('Vehicle')")
+    page.wait_for_timeout(800)
+    text = page.locator(".pt-list").inner_text()
+    for label in hidden:
+        assert label in text, label
+
+
 def test_missing_values_show_dash(page, server, api):
     """VCU-REQ-013: values listed in "stale" show "--" with their unit, never the old number."""
     def add_stale(route):

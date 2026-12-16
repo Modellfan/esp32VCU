@@ -2304,7 +2304,6 @@
           { label: "Amp request", detail: "Request value", control: porscheLiveInteger(["sdu_amp"], "dig"), engineeringOnly: true },
           { label: "Angle", detail: "Rotor angle", control: porscheLiveNumber(["sdu_angle"], 1, "deg"), engineeringOnly: true },
           { label: "Rotor direction", detail: "Rotor direction", control: porscheEnumValue("sdu_rotordir", SDU_ENUMS.DIRS), engineeringOnly: true },
-          { label: "Last error", detail: "Fault memory", control: porscheEnumValue("sdu_lasterr", SDU_ENUMS.ERRORS), engineeringOnly: true },
           { label: "PWM I/O", detail: "PWM state", control: porscheLiveInteger(["sdu_pwmio"], ""), engineeringOnly: true },
           { label: "CAN I/O", detail: "Input flags", control: porscheBitfieldValue("sdu_canio", SDU_BITFIELDS.CANIOS), engineeringOnly: true },
           { label: "Status", detail: "Status flags", control: porscheBitfieldValue("sdu_status", SDU_BITFIELDS.STATUS), engineeringOnly: true },
@@ -2375,14 +2374,15 @@
           { label: "Steering angle", detail: "Wheel angle", control: porscheLiveNumber(["lenkwinkel_rb"], 1, "deg") },
           { label: "Acceleration", detail: "Body sensor", control: porscheLiveNumber(["acceleration"], 3, "g") },
           { label: "Yaw rate", detail: "Body sensor", control: porscheYawRateValue() },
-          { label: "Brake light switch", detail: "Brake pedal", control: porscheLiveBool(["brake_sw"], "On", "Off", "--") },
-          { label: "Handbrake", detail: "Parking brake", control: porscheLiveBool(["handbrake"], "On", "Off", "--") },
-          { label: "PSM lamp", detail: "Stability control", control: porscheLiveBool(["psm_button_lamp"], "On", "Off", "--") },
-          { label: "Indicator left", detail: "Lamp state", control: porscheLiveBool(["indicator_left"], "On", "Off", "--") },
-          { label: "Indicator right", detail: "Lamp state", control: porscheLiveBool(["indicator_right"], "On", "Off", "--") },
           { label: "Outside temperature", detail: "Ambient air", control: porscheLiveNumber(["ambient_c"], 1, "\u00B0C") },
-          { label: "Light dimmer", detail: "Instrument lighting", control: porscheLiveInteger(["light_dimmer"], "") },
-          { label: "Gear position", detail: "Drive state", control: porscheStatusValue(formatPrndValue((state.live || {}).prnd_pos)) }
+          // Issue #35 (drive test 2026-12-12): normal view = outside temperature plus driving data.
+          { label: "Brake light switch", detail: "Brake pedal", control: porscheLiveBool(["brake_sw"], "On", "Off", "--"), engineeringOnly: true },
+          { label: "Handbrake", detail: "Parking brake", control: porscheLiveBool(["handbrake"], "On", "Off", "--"), engineeringOnly: true },
+          { label: "PSM lamp", detail: "Stability control", control: porscheLiveBool(["psm_button_lamp"], "On", "Off", "--"), engineeringOnly: true },
+          { label: "Indicator left", detail: "Lamp state", control: porscheLiveBool(["indicator_left"], "On", "Off", "--"), engineeringOnly: true },
+          { label: "Indicator right", detail: "Lamp state", control: porscheLiveBool(["indicator_right"], "On", "Off", "--"), engineeringOnly: true },
+          { label: "Light dimmer", detail: "Instrument lighting", control: porscheLiveInteger(["light_dimmer"], ""), engineeringOnly: true },
+          { label: "Gear position", detail: "Emulated", control: porscheStatusValue(formatPrndValue((state.live || {}).prnd_pos)), engineeringOnly: true }
         ])) +
       "</section>" +
       porscheReferencePhoto("i/front.webp", "Vehicle reference") +
