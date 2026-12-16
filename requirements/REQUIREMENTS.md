@@ -107,7 +107,9 @@ Die VCU ersetzt im elektrifizierten Porsche 986 das Verbrennungs-Motorsteuerger�
 - **Abhängigkeiten:** keine
 - **Umsetzung:** Hand- und Automatikbetrieb in `src/drivers/coolant_fan_control.cpp` (Schwellen als Entwurf, Start im Handbetrieb), Ausgänge über `params::fan` bzw. `params::digipot` (VCU-DEC-004). Der frühere Konflikt (Stufe 1 auf GPIO7 = CAN2-CS) ist beseitigt: Stufe 1 ist in `src/board.h` nicht zugewiesen, die Lüfterausgänge bleiben bis zur Klärung abgeschaltet.
 - **Nutzerentscheidung 2026-10-28:** automatisch und manuell übersteuerbar. GPIO7 ist der Chip-Select von CAN 2; der Lüfter-Pin ist falsch.
-- **Offen:** tatsächlicher Pin für Stufe 1 (vor dem nächsten Flashen an der Platine prüfen); Schalt- und Hysteresewerte.
+- **Offen:** Schalt- und Hysteresewerte.
+- **Geändert 2026-12-16 (Nutzer):** DOUT1/2 bekommen die Kontroll-LEDs der Bedientaster (VCU-REQ-024, VCU-DEC-021). Neue Lüfterausgänge sind noch nicht festgelegt; bis dahin sind die Lüfterausgänge abgeschaltet.
+- **Offen:** Ausgänge für Stufe 1/2 (DOUT3 teilt GPIO48 mit der Status-LED, DOUT4/5 GPIO37/39 mit dem EEPROM, DOUT7/8 ohne MOSFET-Modul auf der Platine).
 
 ### VCU-REQ-009 – Digitales Potentiometer
 - **Typ:** funktional
@@ -248,6 +250,7 @@ Die VCU ersetzt im elektrifizierten Porsche 986 das Verbrennungs-Motorsteuerger�
 - **Abhängigkeiten:** VCU-REQ-018; VCU-DEC-018
 - **Umsetzung:** `encodeHeaterControl()` in `src/comms/battery_messages.cpp`, gesendet in `updateOutputs()` (`src/main.cpp`). Prüfstand 2026-11-10: 0x43A von CAN1 empfangen, CRC fehlerfrei, Byte 0 folgt der API; Reaktion des Zombie-Slave nicht geprüft (nicht am Prüfstand).
 - **Nutzerentscheidung 2026-11-10:** Heizung auf einer Testseite per CAN schaltbar.
+- **Erweitert 2026-12-16 (Nutzer):** Die Anforderung wird auch über Bedientaster 1 gesetzt und gelöscht (VCU-REQ-024). 0x43A Byte 0 Bit 1 trägt den Stecker-Override (Vorschlag an das übergeordnete Projekt, VCU-DEC-021).
 
 ### VCU-REQ-022 – Engineering-Seite mit allen Signalen
 - **Typ:** funktional / Bedienung
@@ -269,4 +272,39 @@ Die VCU ersetzt im elektrifizierten Porsche 986 das Verbrennungs-Motorsteuerger�
 - **Befund 2026-11-14:** Auf dem Radio öffnet das Antippen keine Diagramme mehr. Ursache: Die Seiten im Porsche-Stil banden den Diagrammcode nur für „Battery power“ an.
 - **Umsetzung 2026-11-17:** Jede Zahlenzeile ohne eigenes Menü (Fahrzeugseiten, Engineering-Signale) öffnet beim Antippen das Diagramm bildschirmfüllend mit Schließen-Knopf; fehlende Werte werden nicht eingezeichnet (`openValueChart` in `pwa/src/js/app.js`). Test `test_value_tap_opens_graph`; auf dem Radio noch nicht geprüft.
 - **Abhängigkeiten:** VCU-REQ-010, -011
+
+### VCU-REQ-024 – Bedientaster für Heizung und Stecker-Override
+- **Typ:** funktional / Bedienung
+- **Priorität:** should
+- **Status:** approved (Nutzer 2026-12-16)
+- **Anforderung:** Die VCU muss zwei Porsche-Taster (Heckscheibenheizung, je Kontakt EIN und AUS, Kontroll-LED) auswerten. Jeder Taster führt einen internen Merker: EIN setzt ihn, AUS löscht ihn; nach dem Start sind beide Merker aus und werden nicht gespeichert. Die Kontroll-LED jedes Tasters kennt die Zustände aus, an, langsam blinkend und schnell blinkend.
+  - Taster 1 schaltet die Heizungsanforderung (VCU-REQ-021). Die LED blinkt langsam, solange Anforderung und gemeldeter Schützzustand nicht übereinstimmen, leuchtet bei bestätigt geschlossenem Schütz und ist bei bestätigt offenem Schütz aus. Fehlt die Bestätigung länger als 5 s oder meldet der Zombie-Slave einen Heizungsfehler, blinkt sie schnell.
+  - Taster 2 schaltet den Stecker-Override des Zombie-Slave; die LED leuchtet, solange der Merker gesetzt ist.
+- **Akzeptanz:** Gegeben die VCU mit angeschlossenen Tastern. Wenn EIN von Taster 1 betätigt wird, dann ist `heater_request` = 1 und die LED blinkt langsam; meldet der Zombie-Slave das Schütz geschlossen, leuchtet sie dauerhaft; bleibt die Meldung 5 s aus, blinkt sie schnell. Wenn AUS betätigt wird, ist `heater_request` = 0, die LED blinkt bis zur Meldung „offen“ und erlischt dann. Wenn EIN/AUS von Taster 2 betätigt wird, folgt `charge_plug_override` und Bit 1 von 0x43A Byte 0, die LED leuchtet bzw. ist aus. Ein Prellen des Kontakts (< 30 ms) ändert nichts. Merker und Rohzustände der Kontakte sind in `/api/live` sichtbar.
+- **Abhängigkeiten:** VCU-REQ-008, -021; VCU-DEC-018, -021
+- **Hinweis:** Taster-Belegung (Stromlaufplan 986 Modell '00, Blatt 6): 1 EIN, 2 AUS, 3 Kathode Suchbeleuchtung, 4 +12 V (Verbraucherabschaltung), 5 Kathode Kontroll-LED. Die Kontakte liefern +12 V, die LED leuchtet, wenn Pin 5 nach Masse geschaltet wird.
+- **Umsetzung:** Klasse `PanelButton` (`src/drivers/panel_button.*`: Entprellung 30 ms, Merker, LED-Modi 1 Hz/4 Hz), Logik in `src/app/panel_controls.*` (alle 10 ms aus `loop()`), Bit 1 in `encodeHeaterControl()`, Signale der Gruppe `panel` in `/api/live`, `/api/set?charge_plug_override=0|1`. 0x43A wird zusätzlich auf GVRET-Bus 4 gespiegelt. Prüfstand 2026-12-16 (GVRET): Byte 0 = 0/2/3/0 für aus/Override/Override+Heizung/aus, CRC und 100-ms-Takt korrekt; Heizungs-LED Modus 2 (langsam), nach 5 s ohne 0x439 Modus 3 (schnell); Override-LED Modus 1. Taster selbst nicht angeschlossen, Eingänge nicht geprüft.
+- **Offen:** Auswertung von Bit 1 in 0x43A durch die Zombie-Firmware (übergeordnetes Projekt); Pegel der DIN5–8-Optokoppler (aktiv high oder low) am Prüfstand bestätigen; Rückmeldung des Heizungsschützes fehlt bis eBoxster#60 gelöst ist.
+
+### VCU-REQ-025 – Trip-Rechner seit Start und gesamt
+- **Typ:** funktional / Bedienung
+- **Priorität:** should
+- **Status:** approved (Nutzer 2026-12-16, Issue #41)
+- **Anforderung:** Die VCU muss zwei Trips führen: „seit Start“ und „gesamt“. Beide zählen Strecke, Fahrzeit, Durchschnittsgeschwindigkeit, Netto-Energie, rekuperierte Energie und Durchschnittsverbrauch im selben Takt.
+  - „Seit Start“ beginnt bei null, wenn die VCU startet oder der vom Zombie-Slave gemeldete Fahrzeugzustand SLEEP verlässt.
+  - „Gesamt“ zählt über Neustarts weiter, bis der Nutzer ihn zurücksetzt; die VCU speichert ihn spätestens alle 60 s und beim Anhalten im EEPROM.
+  - Strecke = Zuwachs des Kilometerzählers des Kombis (1 km Auflösung). Fahrzeit = Zeit mit mehr als 1 km/h (ABS-Referenzgeschwindigkeit). Durchschnittsgeschwindigkeit = Strecke ÷ Fahrzeit.
+  - Energie aus den Energiezählern des TeensyBMS (Differenz der Zähler, eBoxster#58); solange diese fehlen, sind die Energiewerte leer.
+- **Akzeptanz:** Gegeben die VCU mit Fahrzeug-CAN. Wenn der Kilometerzähler (0x520 Slot 0) um 1 steigt, dann steigen beide Strecken um 1 km. Wenn die Referenzgeschwindigkeit über 1 km/h liegt, zählt die Fahrzeit, darunter nicht. Nach einem Neustart sind „seit Start“ = 0 und „gesamt“ höchstens 60 s Fahrt hinter dem Stand vor dem Neustart. Nach „Gesamt zurücksetzen“ ist „gesamt“ = 0, auch nach einem Neustart. Ohne BMS-Energiezähler zeigt die Oberfläche bei Energie und Verbrauch „--“.
+- **Abhängigkeiten:** VCU-REQ-020; VCU-DEC-017, -022
+- **Umsetzung:** `src/app/trip_computer.*` (alle 100 ms aus `updateOutputs()`), Speicherung `src/services/trip_storage.h` (Web-Task), Signale `trip_*`/`trip_total_*`, `/api/set?trip_reset=1`. Prüfstand 2026-12-16: Felder in `/api/live`, Energie `null`; Reset gespeichert und nach Neustart geladen (`[TRIP] total loaded … seq 1`). Zählen von Strecke und Fahrzeit nicht geprüft (kein Fahrzeug-CAN am Prüfstand).
+- **Offen:** Botschaft und Signale des BMS-Energiezählers (eBoxster#58).
+
+### VCU-REQ-026 – Trip-Seite der Oberfläche
+- **Typ:** Bedienung
+- **Priorität:** should
+- **Status:** approved (Nutzer 2026-12-16)
+- **Anforderung:** Die Trip-Seite zeigt für „seit Start“ und „gesamt“ Strecke, Fahrzeit, Durchschnittsgeschwindigkeit, Durchschnittsverbrauch, Netto-Energie und rekuperierte Energie (ohne „Energy out“) und bietet „Gesamt zurücksetzen“ mit Bestätigung.
+- **Akzeptanz:** Die Seite zeigt beide Blöcke mit diesen Zeilen; „Energy out“ fehlt; nach „Reset“ im Bestätigungsdialog sendet die Oberfläche `trip_reset=1`.
+- **Abhängigkeiten:** VCU-REQ-011, -025
 

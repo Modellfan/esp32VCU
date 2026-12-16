@@ -124,8 +124,8 @@
     bootState.windowLoaded = true;
   });
 
-  // null/""/missing are no value (Number(null) would be 0: a missing value looked like 0,
-  // issue #26 / review U-02).
+  // null/""/missing are no value, not 0 (Number(null) would be 0; firmware NaN arrives as null,
+  // e.g. lat_g while the ABS initialises; issue #26 / review U-02).
   function toNumber(value) {
     if (value === null || value === undefined || value === "") {
       return null;
@@ -570,13 +570,11 @@
             field("Vehicle Speed", fixedField("vehicle_speed_510", 1, "km/h")),
             field("Pedal Position 1", fixedField("pedal_position_1", 1, "%")),
             field("Pedal Position 2", fixedField("pedal_position_2", 1, "%")),
-            field("Throttle Position", fixedField("throttle_position_280", 1, "%")),
-            field("Brake Offset", fixedField("brake_normal_or_offset", 2, "%"))
+            field("Throttle Position", fixedField("throttle_position_280", 1, "%"))
           ],
           hero: [
             field("Speed", fixedField("vehicle_speed_510", 1, "km/h")),
-            field("Pedal", fixedField("pedal_position_1", 1, "%")),
-            field("Brake", fixedField("brake_normal_or_offset", 2, "%"))
+            field("Pedal", fixedField("pedal_position_1", 1, "%"))
           ]
         },
         {
@@ -602,15 +600,10 @@
           subtitle: "Reference state used by the adjustment page.",
           rows: [
             field("AP SSID", textField("ap_ssid", "eboxster")),
-            field("Cluster Counter", intField("cluster_counter", "")),
-            field("ACC Receipt", boolField("receipt_for_acc_message", "YES", "NO")),
-            field("Tempomat Button", boolField("tempomat_button", "PRESSED", "IDLE")),
-            field("Driver Braking", boolField("driver_braking", "YES", "NO"))
+            field("Tempomat Button", boolField("tempomat_button", "PRESSED", "IDLE"))
           ],
           hero: [
-            field("SSID", textField("ap_ssid", "eboxster")),
-            field("Counter", intField("cluster_counter", "")),
-            field("ACC", boolField("receipt_for_acc_message", "YES", "NO"))
+            field("SSID", textField("ap_ssid", "eboxster"))
           ]
         }
       ]
@@ -697,15 +690,12 @@
           subtitle: "Timing context derived from live counters and speed.",
           rows: [
             field("SDU Uptime", intField("sdu_uptime", "10ms")),
-            field("Cluster Counter", intField("cluster_counter", "")),
             field("Vehicle Speed", fixedField("vehicle_speed_510", 1, "km/h")),
-            field("Reference Speed", fixedField("vref_kmh", 1, "km/h")),
-            field("Acceleration", fixedField("acceleration", 3, "g"))
+            field("Reference Speed", fixedField("vref_kmh", 1, "km/h"))
           ],
           hero: [
             field("Uptime", intField("sdu_uptime", "10ms")),
-            field("Speed", fixedField("vehicle_speed_510", 1, "km/h")),
-            field("Accel", fixedField("acceleration", 3, "g"))
+            field("Speed", fixedField("vehicle_speed_510", 1, "km/h"))
           ]
         },
         {
@@ -887,12 +877,10 @@
           rows: [
             field("Vehicle Speed 510", fixedField("vehicle_speed_510", 1, "km/h")),
             field("Reference Speed", fixedField("vref_kmh", 1, "km/h")),
-            field("Acceleration", fixedField("acceleration", 3, "g")),
             field("Gear Position", customField(function (live) { return formatPrndValue(live.prnd_pos); })),
             field("Pedal Position 1", fixedField("pedal_position_1", 1, "%")),
             field("Pedal Position 2", fixedField("pedal_position_2", 1, "%")),
-            field("Throttle Position", fixedField("throttle_position_280", 1, "%")),
-            field("Brake Offset", fixedField("brake_normal_or_offset", 2, "%"))
+            field("Throttle Position", fixedField("throttle_position_280", 1, "%"))
           ],
           tileBoard: {
             columns: 4,
@@ -900,7 +888,6 @@
           },
           hero: [
             field("Vehicle Speed", fixedField("vehicle_speed_510", 1, "km/h")),
-            field("Acceleration", fixedField("acceleration", 3, "g")),
             field("PRND", customField(function (live) { return formatPrndValue(live.prnd_pos); }))
           ]
         },
@@ -939,15 +926,11 @@
             field("FDR Intervention", boolField("fdr", "ACTIVE", "OFF")),
             field("ASR Control Mode", intField("asr_mode", "")),
             field("TCS Slow", fixedField("tcs_slow_pct", 2, "%")),
-            field("TCS Fast", fixedField("tcs_fast_pct", 2, "%")),
-            field("MSR Torque Inverse", fixedField("msr_inv_pct", 2, "%")),
-            field("Intervention Torque", fixedField("itq_pct", 2, "%")),
-            field("Yaw Rate", fixedField("yaw_rate", 4, "deg/s"))
+            field("TCS Fast", fixedField("tcs_fast_pct", 2, "%"))
           ],
           hero: [
             field("TCS", boolField("tcs", "ACTIVE", "OFF")),
-            field("FDR", boolField("fdr", "ACTIVE", "OFF")),
-            field("Yaw Rate", fixedField("yaw_rate", 4, "deg/s"))
+            field("FDR", boolField("fdr", "ACTIVE", "OFF"))
           ]
         },
         {
@@ -2215,16 +2198,6 @@
     return porscheStatusValue(CONTACTOR_STATES[value] || ("State " + value));
   }
 
-  // Yaw rate: magnitude plus sign bit (986 DBC YawRate/YawRateSign; sign 1 shown as negative).
-  function porscheYawRateValue() {
-    const live = state.live || {};
-    const value = firstNumericField(live, ["yaw_rate"]);
-    if (value === null) {
-      return porscheValue("--", "rad/s");
-    }
-    return porscheValue((live.yaw_rate_sign ? -value : value).toFixed(3), "rad/s");
-  }
-
   function porscheSduUptimeValue() {
     const live = state.live || {};
     const seconds = firstNumericField(live, ["sdu_uptime_s"]);
@@ -2295,7 +2268,6 @@
           { label: "Amp request", detail: "Request value", control: porscheLiveInteger(["sdu_amp"], "dig"), engineeringOnly: true },
           { label: "Angle", detail: "Rotor angle", control: porscheLiveNumber(["sdu_angle"], 1, "deg"), engineeringOnly: true },
           { label: "Rotor direction", detail: "Rotor direction", control: porscheEnumValue("sdu_rotordir", SDU_ENUMS.DIRS), engineeringOnly: true },
-          { label: "Last error", detail: "Fault memory", control: porscheEnumValue("sdu_lasterr", SDU_ENUMS.ERRORS), engineeringOnly: true },
           { label: "PWM I/O", detail: "PWM state", control: porscheLiveInteger(["sdu_pwmio"], ""), engineeringOnly: true },
           { label: "CAN I/O", detail: "Input flags", control: porscheBitfieldValue("sdu_canio", SDU_BITFIELDS.CANIOS), engineeringOnly: true },
           { label: "Status", detail: "Status flags", control: porscheBitfieldValue("sdu_status", SDU_BITFIELDS.STATUS), engineeringOnly: true },
@@ -2364,16 +2336,16 @@
         porscheRows(withEngineeringSignals("vehicle", [
           { label: "Vehicle speed", detail: "Wheel speed", control: porscheLiveNumber(["vehicle_speed_510"], 1, "km/h") },
           { label: "Steering angle", detail: "Wheel angle", control: porscheLiveNumber(["lenkwinkel_rb"], 1, "deg") },
-          { label: "Acceleration", detail: "Body sensor", control: porscheLiveNumber(["acceleration"], 3, "g") },
-          { label: "Yaw rate", detail: "Body sensor", control: porscheYawRateValue() },
-          { label: "Brake light switch", detail: "Brake pedal", control: porscheLiveBool(["brake_sw"], "On", "Off", "--") },
-          { label: "Handbrake", detail: "Parking brake", control: porscheLiveBool(["handbrake"], "On", "Off", "--") },
-          { label: "PSM lamp", detail: "Stability control", control: porscheLiveBool(["psm_button_lamp"], "On", "Off", "--") },
-          { label: "Indicator left", detail: "Lamp state", control: porscheLiveBool(["indicator_left"], "On", "Off", "--") },
-          { label: "Indicator right", detail: "Lamp state", control: porscheLiveBool(["indicator_right"], "On", "Off", "--") },
+          { label: "Lateral acceleration", detail: "PSM sensor, + = left", control: porscheLiveNumber(["lat_g"], 2, "g") },
           { label: "Outside temperature", detail: "Ambient air", control: porscheLiveNumber(["ambient_c"], 1, "\u00B0C") },
-          { label: "Light dimmer", detail: "Instrument lighting", control: porscheLiveInteger(["light_dimmer"], "") },
-          { label: "Gear position", detail: "Drive state", control: porscheStatusValue(formatPrndValue((state.live || {}).prnd_pos)) }
+          // Issue #35 (drive test 2026-12-12): normal view = outside temperature plus driving data.
+          { label: "Brake light switch", detail: "Brake pedal", control: porscheLiveBool(["brake_sw"], "On", "Off", "--"), engineeringOnly: true },
+          { label: "Handbrake", detail: "Parking brake", control: porscheLiveBool(["handbrake"], "On", "Off", "--"), engineeringOnly: true },
+          { label: "PSM lamp", detail: "Stability control", control: porscheLiveBool(["psm_button_lamp"], "On", "Off", "--"), engineeringOnly: true },
+          { label: "Indicator left", detail: "Lamp state", control: porscheLiveBool(["indicator_left"], "On", "Off", "--"), engineeringOnly: true },
+          { label: "Indicator right", detail: "Lamp state", control: porscheLiveBool(["indicator_right"], "On", "Off", "--"), engineeringOnly: true },
+          { label: "Light dimmer", detail: "Instrument lighting", control: porscheLiveInteger(["light_dimmer"], ""), engineeringOnly: true },
+          { label: "Gear position", detail: "Emulated", control: porscheStatusValue(formatPrndValue((state.live || {}).prnd_pos)), engineeringOnly: true }
         ])) +
       "</section>" +
       // Rear half with tail lights on (user 2026-12-16), framed like the home front view.
@@ -2415,7 +2387,8 @@
   const ECU_OPTIONS = {
     motor2_coolant_temp_not_ok: { label: "Coolant warning", detail: "Warning lamp", override: "coolant_warning_override", options: [["auto", "Auto"], ["1", "On"], ["0", "Off"]] },
     motor2_cruise_control_status: { label: "Cruise control status", detail: "Status value", options: [["0", "0"], ["1", "1"], ["2", "2"], ["3", "3"]] },
-    reset_calibration: { label: "Reset to defaults", detail: "Needle and temperatures", endpoint: "/api/set", options: [["1", "Reset"], ["0", "Cancel"]] }
+    reset_calibration: { label: "Reset to defaults", detail: "Needle and temperatures", endpoint: "/api/set", options: [["1", "Reset"], ["0", "Cancel"]] },
+    trip_reset: { label: "Reset total", detail: "Total trip to zero", endpoint: "/api/set", options: [["1", "Reset"], ["0", "Cancel"]] }
   };
   const ECU_BOOLS = [
     ["check_engine_light", "Check engine light"], ["check_engine_light_bit1", "Check engine light bit 1"],
@@ -2710,7 +2683,7 @@
       "<div class=\"pt-popup-panel\">" +
         "<div class=\"pt-popup-title\">" + escapeHtml(def.label) + "</div>" +
         def.options.map(function (option) {
-          const selected = key !== "reset_calibration" && option[0] === current;
+          const selected = key !== "reset_calibration" && key !== "trip_reset" && option[0] === current;
           return "<button class=\"pt-popup-option\" type=\"button\" data-pt-option-key=\"opt:" + key +
             "\" data-pt-option-value=\"" + escapeHtml(option[0]) + "\" aria-pressed=\"" + (selected ? "true" : "false") + "\">" +
               "<span>" + escapeHtml(option[1]) + "</span>" +
@@ -2863,29 +2836,39 @@
     "</section>";
   }
 
-  // Trip computer rows (user 2026-12-12). The fields do not exist yet (backlog: distance and
-  // energy since ignition in the VCU, discharged/recuperated energy from the BMS shunt), so the
-  // rows show "--" until the firmware sends them under these names.
-  const TRIP_FIELDS = ["trip_distance_km", "trip_duration_s", "trip_energy_net_kwh", "trip_energy_out_kwh",
-    "trip_energy_regen_kwh", "trip_consumption_kwh_100km"];
+  // Trip computer (VCU-REQ-025/-026): "since start" (trip_*) and "total" (trip_total_*, kept in
+  // the EEPROM, reset with trip_reset=1). Energy comes from the BMS energy counters (eBoxster#58)
+  // and shows "--" until they are on CAN.
+  const TRIP_KEYS = ["distance_km", "duration_s", "avg_speed_kmh", "consumption_kwh_100km", "energy_net_kwh", "energy_regen_kwh"];
+  const TRIP_FIELDS = TRIP_KEYS.map(function (k) { return "trip_" + k; })
+    .concat(TRIP_KEYS.map(function (k) { return "trip_total_" + k; }));
+
+  function tripDuration(field) {
+    const seconds = firstNumericField(state.live || {}, [field]);
+    return seconds === null ? "--" : Math.floor(seconds / 3600) + ":" + String(Math.floor(seconds / 60) % 60).padStart(2, "0");
+  }
+
+  function tripRows(prefix, detail) {
+    return [
+      { label: "Distance", detail: detail, control: porscheLiveNumber([prefix + "distance_km"], 0, "km") },
+      { label: "Driving time", detail: detail, control: porscheValue(tripDuration(prefix + "duration_s"), "h", prefix + "duration_s") },
+      { label: "Average speed", detail: detail, control: porscheLiveNumber([prefix + "avg_speed_kmh"], 0, "km/h") },
+      { label: "Average consumption", detail: detail, control: porscheLiveNumber([prefix + "consumption_kwh_100km"], 1, "kWh/100km") },
+      { label: "Net energy", detail: detail, control: porscheLiveNumber([prefix + "energy_net_kwh"], 2, "kWh") },
+      { label: "Energy recuperated", detail: detail, control: porscheLiveNumber([prefix + "energy_regen_kwh"], 2, "kWh") }
+    ];
+  }
 
   function porscheStopwatchTripMarkup() {
-    const live = state.live || {};
-    const seconds = firstNumericField(live, ["trip_duration_s"]);
-    const duration = seconds === null ? "--" :
-      Math.floor(seconds / 3600) + ":" + String(Math.floor(seconds / 60) % 60).padStart(2, "0");
+    const popup = state.styleTestPopup || "";
+    const resetRow = { label: "Reset total", detail: "Total trip to zero", control: porscheMenuValue("", true),
+      menuKey: "opt:trip_reset", active: popup === "opt:trip_reset" };
     return "<div class=\"pt-layout pt-layout-drive pt-layout-stopwatch\">" +
       "<section class=\"pt-list\">" +
-        porscheRows([
-          { label: "Distance", detail: "Since ignition on", control: porscheLiveNumber(["trip_distance_km"], 1, "km") },
-          { label: "Driving time", detail: "Since ignition on", control: porscheValue(duration, "h", "trip_duration_s") },
-          { label: "Average consumption", detail: "Net energy per distance", control: porscheLiveNumber(["trip_consumption_kwh_100km"], 1, "kWh/100km") },
-          { label: "Net energy", detail: "Out minus recuperated", control: porscheLiveNumber(["trip_energy_net_kwh"], 2, "kWh") },
-          { label: "Energy out", detail: "Left the battery", control: porscheLiveNumber(["trip_energy_out_kwh"], 2, "kWh") },
-          { label: "Energy recuperated", detail: "Back into the battery", control: porscheLiveNumber(["trip_energy_regen_kwh"], 2, "kWh") }
-        ]) +
+        porscheRows(tripRows("trip_", "Since start").concat(tripRows("trip_total_", "Total"), [resetRow])) +
       "</section>" +
       porscheTrackPhoto("trip") +
+      (popup === "opt:trip_reset" ? ecuOptionPopupMarkup("trip_reset") : "") +
     "</div>";
   }
 
@@ -4119,7 +4102,11 @@
         const key = option.getAttribute("data-pt-option-key").slice(4);
         const value = option.getAttribute("data-pt-option-value");
         state.styleTestPopup = null;
-        if (key === "reset_calibration") {
+        if (key === "trip_reset") {
+          if (value === "1") {
+            net.set("trip_reset", 1, "/api/set");
+          }
+        } else if (key === "reset_calibration") {
           if (value === "1") {
             NEEDLE_KEYS.forEach(function (k) {
               delete state.valueDraft[k];
@@ -4654,9 +4641,7 @@
       return [
         "vehicle_speed_510",
         "lenkwinkel_rb",
-        "acceleration",
-        "yaw_rate",
-        "yaw_rate_sign",
+        "lat_g",
         "brake_sw",
         "handbrake",
         "psm_button_lamp",

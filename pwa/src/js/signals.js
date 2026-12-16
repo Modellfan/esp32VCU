@@ -14,6 +14,7 @@
     battery: "battery",
     charging: "charger",
     heater: "zombie",
+    panel: "zombie",
     ecu: "emulation",
     ecu_override: "emulation",
     fan: "emulation",
@@ -28,7 +29,7 @@
     sdu_fweakcalc: "Hz", sdu_speed: "rpm", sdu_cruisespeed: "rpm", sdu_tmphs: "°C",
     sdu_tmpm: "°C",
     sdu_potnom: "%", sdu_regenpreset: "%", sdu_angle: "deg", sdu_cpuload: "%",
-    can_bitrate: "bit/s", lenkwinkel_rb: "deg", lat_g: "g", acceleration: "g",
+    can_bitrate: "bit/s", lenkwinkel_rb: "deg", lat_g: "g",
     battery_cell_v_min: "V", battery_cell_v_max: "V", free_heap: "B"
   };
   // Longest suffix first.

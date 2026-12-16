@@ -20,6 +20,7 @@
 #include "status_led.h"
 #include "params_lock.h"
 #include "persistence.h"
+#include "trip_computer.h"
 #include "cluster_calc.h"
 #include "coolant_fan_control.h"
 #include <esp_system.h>
@@ -356,6 +357,10 @@ void handleSet() {
                 params::charging.ac_current_limit_a = (uint8_t)level;
             } else if (key == "heater_request" && parseLevel(value, 0, 1, level)) {
                 params::heater.heater_request = level != 0;  // sent in 0x43A every 100 ms
+            } else if (key == "trip_reset" && value == "1") {
+                tripRequestReset();  // total trip to 0, saved at once (VCU-REQ-025)
+            } else if (key == "charge_plug_override" && parseLevel(value, 0, 1, level)) {
+                params::panel.charge_plug_override = level != 0;  // 0x43A bit 1 (VCU-REQ-024)
             } else if (key == "digital_pot_pct" && parseLevel(value, 0, 100, level)) {
                 params::digipot.digipot_pct = (uint8_t)level;
                 outputs = true;
@@ -546,6 +551,7 @@ void webTask(void *) {
         gvretBridgeService();
         const uint32_t now = millis();
         persistenceService(now);
+        tripService(now);  // total trip to the EEPROM (VCU-REQ-025)
         const bool staConnected = WiFi.status() == WL_CONNECTED;
         if (staConnected != staWasConnected) {  // log home network connect / loss once
             staWasConnected = staConnected;

@@ -678,6 +678,50 @@ def test_selected_direction_in_vehicle_view(page, server, api):
         assert text in row.inner_text(), (raw, row.inner_text())
 
 
+def test_vehicle_tab_shows_driving_data_only(page, server, api):
+    """Issue #35: the Vehicle tab shows outside temperature plus driving data; gear, indicators,
+    PSM lamp, handbrake, brake light and light dimmer only in engineering mode."""
+    hidden = ["Gear position", "Indicator left", "Indicator right", "PSM lamp", "Handbrake",
+              "Brake light switch", "Light dimmer"]
+    open_app(page, server)
+    goto_section(page, "vehicle")
+    page.click(".tab:has-text('Vehicle')")
+    page.wait_for_timeout(800)
+    text = page.locator(".pt-list").inner_text()
+    for label in ["Vehicle speed", "Steering angle", "Lateral acceleration", "Outside temperature"]:
+        assert label in text, label
+    for label in hidden:
+        assert label not in text, label
+    enable_engineering(page)
+    goto_section(page, "vehicle")
+    page.click(".tab:has-text('Vehicle')")
+    page.wait_for_timeout(800)
+    text = page.locator(".pt-list").inner_text()
+    for label in hidden:
+        assert label in text, label
+
+
+def test_lateral_acceleration_dash_while_abs_initialises(page, server, api):
+    """Issue #12: lat_g from 0x1A0 byte 7 in g; the firmware sends null while the ABS
+    initialises (raw 0), the row then shows "--"."""
+    lat = {"value": 0.25}
+
+    def set_lat(route):
+        response = route.fetch()
+        body = response.json()
+        body["lat_g"] = lat["value"]
+        route.fulfill(response=response, json=body)
+
+    page.route(re.compile(r"/api/live"), set_lat)
+    open_app(page, server)
+    goto_section(page, "vehicle")
+    page.click(".tab:has-text('Vehicle')")
+    cell = "() => document.querySelector(\"[data-chart-key='lat_g']\").textContent"
+    assert wait_until(lambda: page.evaluate(cell) == "0.25g", 5), page.evaluate(cell)
+    lat["value"] = None
+    assert wait_until(lambda: page.evaluate(cell) == "--g", 5), page.evaluate(cell)
+
+
 def test_missing_values_show_dash(page, server, api):
     """VCU-REQ-013: values listed in "stale" show "--" with their unit, never the old number."""
     def add_stale(route):
@@ -715,14 +759,23 @@ def test_night_mode_from_light_dimmer(page, server, api):
 
 
 def test_trip_rows_show_dash_until_firmware_sends(page, server, api):
-    """Trip page (user 2026-12-12): distance, time, consumption, net/out/recuperated energy; "--" without data."""
+    """VCU-REQ-026: trip since start and total (distance, time, average speed, consumption, net and
+    recuperated energy, no "Energy out"); energy "--" without BMS counters; reset total sends trip_reset=1."""
     open_app(page, server)
     goto_section(page, "stopwatch")
     page.wait_for_timeout(800)
     text = page.locator(".pt-list").inner_text()
-    for label in ["Distance", "Driving time", "Average consumption", "Net energy", "Energy out", "Energy recuperated"]:
+    for label in ["Distance", "Driving time", "Average speed", "Average consumption", "Net energy", "Energy recuperated",
+                  "Since start", "Total", "Reset total"]:
         assert label in text, label
-    assert page.evaluate("() => document.querySelector(\"[data-chart-key='trip_energy_regen_kwh']\").textContent") == "--kWh"
+    assert "Energy out" not in text
+    for key in ("trip_energy_regen_kwh", "trip_total_energy_regen_kwh"):
+        assert page.evaluate(f"() => document.querySelector(\"[data-chart-key='{key}']\").textContent") == "--kWh"
+    # dispatch the click on the row: a mouse click on a half visible row lets the list snap between
+    # pointerdown and pointerup, the click then goes to the list (mouse only; touch does not snap)
+    page.locator(".pt-row[data-pt-menu-key='opt:trip_reset']").dispatch_event("click")
+    page.click("[data-pt-option-key='opt:trip_reset'][data-pt-option-value='1']")
+    assert wait_until(lambda: any(s["path"] == "/api/set" and s["key"] == "trip_reset" for s in api.stats()["sets"]), 5)
 
 
 def test_energy_flow_lines_and_labels_follow_live_values(page, server, api):

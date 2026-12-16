@@ -110,8 +110,7 @@ Die VCU ersetzt das Motorsteuergerät; Werte sind Ausgaben ans Kombi. Setzbar ü
 
 | API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
-| `lenkwinkel_rb` | Lenkwinkel | ° | RX | Fzg/Fzg | Uhr |  |  |
-| `vorzeichen_rb` | Lenkwinkel | ° | RX | Fzg/Fzg | Uhr |  |  |
+| `lenkwinkel_rb` | Lenkwinkel, Bits 5–15 vorzeichenbehaftet · 2,5° (+ = rechts; Skalierung am Anschlag offen, 986 #15) | ° | RX | Fzg/Fzg | Uhr |  | seit #15; `vorzeichen_rb` entfällt |
 | `lws_ok_rb` | Gültigkeit/Abgleich Lenkwinkel | bool | RX | – | – |  |  |
 | `lws_abgleich_rb` | Gültigkeit/Abgleich Lenkwinkel | bool | RX | – | – |  |  |
 | `fine_check_rb` | Gültigkeit/Abgleich Lenkwinkel | bool | RX | – | – |  |  |
@@ -128,11 +127,9 @@ Die VCU ersetzt das Motorsteuergerät; Werte sind Ausgaben ans Kombi. Setzbar ü
 | `msr` | MSR | bool | RX | – | Uhr, Fzg/Fzg |  | Regeleingriff ABS/ASR/MSR/EDS/PSM |
 | `abd` | EDS | bool | RX | – | Uhr, Fzg/Fzg |  | Regeleingriff ABS/ASR/MSR/EDS/PSM |
 | `fdr` | PSM | bool | RX | – | Uhr, Fzg/Fzg |  | Regeleingriff ABS/ASR/MSR/EDS/PSM |
-| `asr_mode` | ASR-Modus, Eingriffsmomente (**`itq_pct` ist ein Zähler**, [986 #1](porsche_986_messages.md#offene-punkte)) | –/% | RX | – | – |  |  |
-| `tcs_slow_pct` | ASR-Modus, Eingriffsmomente (**`itq_pct` ist ein Zähler**, [986 #1](porsche_986_messages.md#offene-punkte)) | –/% | RX | – | – |  |  |
-| `tcs_fast_pct` | ASR-Modus, Eingriffsmomente (**`itq_pct` ist ein Zähler**, [986 #1](porsche_986_messages.md#offene-punkte)) | –/% | RX | – | – |  |  |
-| `msr_inv_pct` | ASR-Modus, Eingriffsmomente (**`itq_pct` ist ein Zähler**, [986 #1](porsche_986_messages.md#offene-punkte)) | –/% | RX | – | – |  |  |
-| `itq_pct` | ASR-Modus, Eingriffsmomente (**`itq_pct` ist ein Zähler**, [986 #1](porsche_986_messages.md#offene-punkte)) | –/% | RX | – | – |  |  |
+| `asr_mode` | ASR-Modus, ASR-Momentanforderung Byte 4/5 (eBoxster#64) | –/% | RX | – | – |  |  |
+| `tcs_slow_pct` | ASR-Modus, ASR-Momentanforderung Byte 4/5 (eBoxster#64) | –/% | RX | – | – |  |  |
+| `tcs_fast_pct` | ASR-Modus, ASR-Momentanforderung Byte 4/5 (eBoxster#64) | –/% | RX | – | – |  |  |
 | `abs_lamp` | Warnlampen | bool | RX | [E]Cluster/Inputs (`fdr_lamp`, `psm_button_lamp`) | Home (Warnsymbol) | ✓ |  |
 | `brake_lamp` | Warnlampen | bool | RX | [E]Cluster/Inputs (`fdr_lamp`, `psm_button_lamp`) | Home (Warnsymbol) | ✓ |  |
 | `fdr_lamp` | Warnlampen | bool | RX | [E]Cluster/Inputs (`fdr_lamp`, `psm_button_lamp`) | Home (Warnsymbol) | ✓ |  |
@@ -141,12 +138,8 @@ Die VCU ersetzt das Motorsteuergerät; Werte sind Ausgaben ans Kombi. Setzbar ü
 | `brake_sw` | Bremslichtschalter | bool | RX | – | – |  |  |
 | `brake_sw_inv` | Bremslichtschalter | bool | RX | – | – |  |  |
 | `handbrake` | Handbremse | bool | RX | – | Home (Hinweis) | ✓ |  |
-| `lat_g` | Querbeschleunigung | g | RX | – | Uhr |  |  |
-| `br1_counter` | Zähler und Statusbits Bremse_1 | – | RX | [E]Cluster/Inputs (`rough_road_suppression`) | – |  |  |
-| `br1_asr_esp` | Zähler und Statusbits Bremse_1 | – | RX | [E]Cluster/Inputs (`rough_road_suppression`) | – |  |  |
-| `br1_espasr_passive` | Zähler und Statusbits Bremse_1 | – | RX | [E]Cluster/Inputs (`rough_road_suppression`) | – |  |  |
-| `br1_sta_esp` | Zähler und Statusbits Bremse_1 | – | RX | [E]Cluster/Inputs (`rough_road_suppression`) | – |  |  |
-| `br1_ersatz_kmh` | Zähler und Statusbits Bremse_1 | – | RX | [E]Cluster/Inputs (`rough_road_suppression`) | – |  |  |
+| `lat_g` | Querbeschleunigung 0x1A0 Byte 7 (Rohwert · 0,1 − 12,8 m/s², in g, + = links; `null` bei Rohwert 0 während der ABS-Initialisierung) | g | RX | Fzg/Fzg | Fzg/Fzg |  | seit #12; Skalierung offen (986 #1) |
+| `br1_counter` | Botschaftszähler 0x1A0 Byte 6 (8 bit) | – | RX | [E]Fzg | – |  | seit #12; `itq_pct`, `msr_inv_pct`, `br1_asr_esp`, `br1_espasr_passive`, `br1_sta_esp`, `br1_ersatz_kmh` entfallen |
 | `rough_road_suppression` | Zähler und Statusbits Bremse_1 | – | RX | [E]Cluster/Inputs (`rough_road_suppression`) | – |  |  |
 | `rough_road_suppression_status` | Zähler und Statusbits Bremse_1 | – | RX | [E]Cluster/Inputs (`rough_road_suppression`) | – |  |  |
 
@@ -163,23 +156,17 @@ Die VCU ersetzt das Motorsteuergerät; Werte sind Ausgaben ans Kombi. Setzbar ü
 
 | API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
-| `acceleration` | Längsbeschleunigung | g | RX | Fzg/Fzg; Uhr/Runde (als Ersatz für „Delta“, Fehler) | Uhr |  |  |
-| `yaw_rate` | Gierrate | °/s | RX | – | Uhr |  |  |
-| `yaw_rate_sign` | Gierrate | °/s | RX | – | Uhr |  |  |
-| `driver_braking` | Fahrer bremst (**falsch dekodiert: Zählerbit**, [986 #2](porsche_986_messages.md#offene-punkte)) | bool | RX | [E]Adjust/Info, [E]Cluster/Inputs | – |  |  |
-| `brake_normal_or_offset` | Bremsdruck/Offset | % | RX | [E]Adjust/Drive | – |  |  |
-| `no_actively_built_up_brake_pressure` | Status- und Fehlerbits ABS_2 | – | RX | [E]Adjust/Info, [E]Cluster/Inputs (`receipt_for_acc_message`) | – |  |  |
-| `acc_related_error` | Status- und Fehlerbits ABS_2 | – | RX | [E]Adjust/Info, [E]Cluster/Inputs (`receipt_for_acc_message`) | – |  |  |
-| `receipt_for_acc_message` | Status- und Fehlerbits ABS_2 | – | RX | [E]Adjust/Info, [E]Cluster/Inputs (`receipt_for_acc_message`) | – |  |  |
-| `regulator_error_fdr` | Status- und Fehlerbits ABS_2 | – | RX | [E]Adjust/Info, [E]Cluster/Inputs (`receipt_for_acc_message`) | – |  |  |
-| `error_driver_brake_detection` | Status- und Fehlerbits ABS_2 | – | RX | [E]Adjust/Info, [E]Cluster/Inputs (`receipt_for_acc_message`) | – |  |  |
-| `multiplex_byte4` | Status- und Fehlerbits ABS_2 | – | RX | [E]Adjust/Info, [E]Cluster/Inputs (`receipt_for_acc_message`) | – |  |  |
+| `wheel_pulses_vl`, `wheel_pulses_vr`, `wheel_pulses_hl`, `wheel_pulses_hr` | Radimpulszähler 11 bit, ~41,8 mm je Impuls, Überlauf 2048 (vorne/hinten offen, 986 #3, Issue #3) | – | RX | [E]Fzg | Trip-Strecke (#41) |  | seit 2026-12-16 (#11), ersetzt die falsch dekodierten `acceleration`, `yaw_rate`, `driver_braking` u. a. |
+| `abs2_counter` | Botschaftszähler 3 bit | – | RX | [E]Fzg | – |  |  |
+| `abs2_init_ok` | 0 nur im ersten Frame nach ABS-Start (Bedeutung angenommen) | bool | RX | [E]Fzg | – |  |  |
+| `abs2_time_ms` | Zeitstempel 8 bit (hi·64 + mid·8 + lo) | ms | RX | [E]Fzg | – |  |  |
 
 #### 0x510 InstrCluster_1 (Kombi) · Sender Kombi
 
 | API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
-| `vehicle_speed_510` | Geschwindigkeit Kombi | km/h | RX | Fzg/Fzg, Uhr/Trip, [E]Adjust/Drive, [E]Cluster/Power, Cluster/Accel; Ladeerkennung der UI | Fzg/Fzg |  |  |
+| `vehicle_speed_510` | Geschwindigkeit Kombi (Bits 0–13 · 0,25 km/h, #14) | km/h | RX | Fzg/Fzg, Uhr/Trip, [E]Adjust/Drive, [E]Cluster/Power, Cluster/Accel; Ladeerkennung der UI | Fzg/Fzg |  |  |
+| `vehicle_speed_510_valid` | Bit 14: 0 etwa 1 s nach Kombi-Start, dann 1 (Gültig-Bit vermutet) | bool | RX | [E]Fzg | – |  |  |
 | `indicator_left` | Blinker | bool | RX | Fzg/Fzg | Home |  |  |
 | `indicator_right` | Blinker | bool | RX | Fzg/Fzg | Home |  |  |
 | `tempomat_button` | Tempomat- und Lenkradtasten | bool | RX | [E]Adjust/Info, [E]Cluster/Inputs | Bedienung der UI? (offen) |  |  |
@@ -192,8 +179,8 @@ Die VCU ersetzt das Motorsteuergerät; Werte sind Ausgaben ans Kombi. Setzbar ü
 |---|---|---|---|---|---|---|---|
 | `ambient_c` | Außentemperatur | °C | RX | [E]Cluster/Power | Home, Klima | ✓ |  |
 | `light_dimmer` | Lichtdimmer | – | RX | [E]Adjust/Setup, [E]Cluster/Inputs | Nachtmodus der UI |  |  |
-| `oil_pressure_bar` | Öldruck | bar | RX | [E]Cluster/Power | – (kein Verbrenner) |  |  |
-| `cluster_counter` | Zähler Kombi | – | RX | [E]Adjust/Info, [E]Cluster/Inputs; Uhr/Runde (als Rundenzähler, Fehler) | – |  |  |
+| `oil_pressure_bar` | Öldruck (`null` bei 0xFF = nicht verfügbar, in allen Logs) | bar | RX | [E]Cluster/Power | – (kein Verbrenner) |  |  |
+| `odometer_slot0` … `odometer_slot3` | Kilometerstand 0x520 Byte 5, 4-fach-Multiplex (Kombi_Mux) mit je 6 bit; Slot 0 zählt +1 je km, Gewichtung der Slots 1–3 offen (986 #5, #5) | – | RX | [E]Fzg | Fzg (Kilometerstand, nach #5) |  | seit #13; ersetzt `cluster_counter` (war Byte 5 als Zähler gelesen) |
 
 #### 0x440 AT_Line1 (Getriebe) · Sender Getriebesteuergerät
 
@@ -316,6 +303,12 @@ Decoder `src/comms/battery_messages.cpp`; Frames mit falscher CRC werden verworf
 | API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
 | `heater_request` | Heizung einschalten (an Zombie-Slave, 100 ms, Zähler + CRC; nach Start aus, nicht gespeichert) | bool | TX 0x43A (Referenz ZS, mVCU; VCU-REQ-021) | – (nur `/io`) | Klima (Schalter) | ✓ (Klima) |  |
+| `charge_plug_override` | Stecker-Override an den Zombie-Slave (0x43A Byte 0 Bit 1, Vorschlag VCU-DEC-021); Taster 2 oder `/api/set?charge_plug_override=0\|1`; nach Start aus | bool | TX | [E]Zombie | – |  | VCU-REQ-024 |
+| `panel1_on_in`, `panel1_off_in`, `panel2_on_in`, `panel2_off_in` | Bedientaster, entprellte Kontakte EIN/AUS (DIN5–DIN8) | bool | intern | [E]Zombie | – |  | VCU-REQ-024 |
+| `panel1_led_mode`, `panel2_led_mode` | Kontroll-LED der Taster (DOUT1/DOUT2): 0 aus, 1 an, 2 langsam, 3 schnell blinkend | – | intern | [E]Zombie | – |  | VCU-REQ-024 |
+| `trip_distance_km`, `trip_duration_s`, `trip_avg_speed_kmh` | Trip seit Start: Strecke (Kilometerzähler 0x520, 1 km), Fahrzeit über 1 km/h, Durchschnitt | km, s, km/h | intern | Uhr/Trip | Uhr/Trip |  | VCU-REQ-025 |
+| `trip_energy_net_kwh`, `trip_energy_regen_kwh`, `trip_consumption_kwh_100km` | Trip seit Start: Energie aus BMS-Energiezählern (eBoxster#58), bis dahin `null` | kWh, kWh/100 km | intern | Uhr/Trip | Uhr/Trip |  | VCU-REQ-025 |
+| `trip_total_*` (gleiche sechs Werte) | Trip gesamt seit Reset, im EEPROM (VCU-DEC-022); Reset mit `/api/set?trip_reset=1` | wie oben | intern, gesp. | Uhr/Trip | Uhr/Trip |  | VCU-REQ-025 |
 
 ### 4.2 Empfangen
 
@@ -486,7 +479,7 @@ Referenz README (CAN-Hardware), VCU-DEC-016. Anzeige heute nur auf der Testseite
 
 Befunde aus dem Abgleich PWA ↔ Firmware:
 - Die PWA sucht Akku- und Ladewerte unter erfundenen Namen (`battery_soc`, `soc`, `charge_power_kw`, `plug_connected`, `charging_active` …). Die Firmware liefert `battery_soc_pct`, `battery_charge_power_w`, `battery_charging_active`. Deshalb zeigen Home, Fzg/Akku, Fzg/Laden und EFluss heute keine CAN0-Werte, sondern Ersatzrechnungen aus `sdu_udc`·`sdu_idc` bzw. feste Platzhalter (SoC 28 %, 193 kW).
-- Uhr/Trip nutzt die Laufzeit des Umrichters als Fahrzeit, Uhr/Runde `cluster_counter` und `acceleration` als Rundenzahl und Delta.
+- Uhr/Trip nutzt die Laufzeit des Umrichters als Fahrzeit (Uhr/Runde wird ohne GPS ausgeblendet, #38; `acceleration` gibt es seit #11 nicht mehr).
 - Fzg/Laden bezeichnet das Tankanzeigen-Poti als „Pilot output“.
 - Doppelte Namen in der Signaltabelle (Abschnitt 3 und 5.1, Aliasse in Klammern) und LTE-Felder sind Kandidaten zum Aufräumen.
 

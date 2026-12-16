@@ -35,20 +35,41 @@ constexpr int GPIO_CAN0_RX = 19;
 
 // X9C103S digital potentiometer (fuel gauge sender emulation). INC/UD were GPIO5/6, which
 // CAN3 uses since 2026-11-10: the fuel gauge stays disabled until new pins are set (user).
+// Schematic (documentation/hardware/Schematic_ESP32-VCU_2026-12-16.pdf) has AIN1 on GPIO4: the
+// firmware never drives it while the digipot is disabled; move CS when the fuel gauge returns (#20).
 constexpr int GPIO_DIGIPOT_CS = 4;
 constexpr int GPIO_DIGIPOT_INC = GPIO_UNASSIGNED;
 constexpr int GPIO_DIGIPOT_UD = GPIO_UNASSIGNED;
 
-// Coolant fan relays on the board outputs DOUT1/DOUT2 (user 2026-11-14), active high.
-constexpr int GPIO_FAN_STAGE1 = 21;  // DOUT1
-constexpr int GPIO_FAN_STAGE2 = 47;  // DOUT2
+// Coolant fan relays, active high. Were DOUT1/DOUT2 (GPIO21/47) until 2026-12-16; those now drive
+// the panel button LEDs (VCU-DEC-021). New outputs not decided yet (user): fan outputs disabled.
+// DOUT3 shares GPIO48 with the status LED, DOUT4/DOUT5 share GPIO37/39 with the EEPROM.
+constexpr int GPIO_FAN_STAGE1 = GPIO_UNASSIGNED;
+constexpr int GPIO_FAN_STAGE2 = GPIO_UNASSIGNED;
+
+// Panel buttons (Porsche rear window heater buttons, VCU-REQ-024): indicator LEDs on the low-side
+// outputs DOUT1/DOUT2 (HIGH = LED on), contacts on DIN5..DIN8 (opto inputs active at +12 V).
+constexpr int GPIO_PANEL1_LED = 21;  // DOUT1, button 1 (heater)
+constexpr int GPIO_PANEL2_LED = 47;  // DOUT2, button 2 (charge plug override)
+constexpr int GPIO_DIN5 = 42;        // button 1 ON
+constexpr int GPIO_DIN6 = 41;        // button 1 OFF
+constexpr int GPIO_DIN7 = 40;        // button 2 ON
+constexpr int GPIO_DIN8 = 38;        // button 2 OFF
+// Level at the GPIO while the contact is closed: the opto module output is assumed to pull low
+// (open collector). OPEN: confirm on the bench with panel*_in in /api/live.
+constexpr bool DIN_ACTIVE_LOW = true;
 
 // AT24C I2C EEPROM (persistent data), added 2026-11-10 (user). GPIO37 is free: N8 module without PSRAM.
+// The schematic labels GPIO39 SDA1 and GPIO37 SCL1 (swapped); the built board works as below
+// (eeprom-test PASS 2026-12-16).
 constexpr int GPIO_EEPROM_SCL = 39;
 constexpr int GPIO_EEPROM_SDA = 37;
 
-// On-board WS2812 RGB LED.
+// On-board WS2812 RGB LED, driven as status LED (drivers/status_led.h). The schematic also routes
+// GPIO48 to DOUT3: DOUT3 must stay unused, the LED data would switch it.
 constexpr int GPIO_RGB_LED = 48;
+
+// DIN1..DIN4 (GPIO15/16/1/2) react to ground, not used (schematic sheet 5).
 
 constexpr bool CAN0_ENABLED = GPIO_CAN0_TX != GPIO_UNASSIGNED && GPIO_CAN0_RX != GPIO_UNASSIGNED;
 constexpr bool DIGIPOT_ENABLED = GPIO_DIGIPOT_INC != GPIO_UNASSIGNED && GPIO_DIGIPOT_UD != GPIO_UNASSIGNED;
@@ -62,6 +83,7 @@ constexpr int kAssignedPins[] = {
     GPIO_FAN_STAGE1, GPIO_FAN_STAGE2,
     GPIO_EEPROM_SCL, GPIO_EEPROM_SDA,
     GPIO_RGB_LED,
+    GPIO_PANEL1_LED, GPIO_PANEL2_LED, GPIO_DIN5, GPIO_DIN6, GPIO_DIN7, GPIO_DIN8,
 };
 
 constexpr bool pinsUnique(const int *pins, int count) {
