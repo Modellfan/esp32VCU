@@ -2399,7 +2399,8 @@
   const ECU_OPTIONS = {
     motor2_coolant_temp_not_ok: { label: "Coolant warning", detail: "Warning lamp", override: "coolant_warning_override", options: [["auto", "Auto"], ["1", "On"], ["0", "Off"]] },
     motor2_cruise_control_status: { label: "Cruise control status", detail: "Status value", options: [["0", "0"], ["1", "1"], ["2", "2"], ["3", "3"]] },
-    reset_calibration: { label: "Reset to defaults", detail: "Needle and temperatures", endpoint: "/api/set", options: [["1", "Reset"], ["0", "Cancel"]] }
+    reset_calibration: { label: "Reset to defaults", detail: "Needle and temperatures", endpoint: "/api/set", options: [["1", "Reset"], ["0", "Cancel"]] },
+    trip_reset: { label: "Reset total", detail: "Total trip to zero", endpoint: "/api/set", options: [["1", "Reset"], ["0", "Cancel"]] }
   };
   const ECU_BOOLS = [
     ["check_engine_light", "Check engine light"], ["check_engine_light_bit1", "Check engine light bit 1"],
@@ -2694,7 +2695,7 @@
       "<div class=\"pt-popup-panel\">" +
         "<div class=\"pt-popup-title\">" + escapeHtml(def.label) + "</div>" +
         def.options.map(function (option) {
-          const selected = key !== "reset_calibration" && option[0] === current;
+          const selected = key !== "reset_calibration" && key !== "trip_reset" && option[0] === current;
           return "<button class=\"pt-popup-option\" type=\"button\" data-pt-option-key=\"opt:" + key +
             "\" data-pt-option-value=\"" + escapeHtml(option[0]) + "\" aria-pressed=\"" + (selected ? "true" : "false") + "\">" +
               "<span>" + escapeHtml(option[1]) + "</span>" +
@@ -2847,29 +2848,39 @@
     "</section>";
   }
 
-  // Trip computer rows (user 2026-12-12). The fields do not exist yet (backlog: distance and
-  // energy since ignition in the VCU, discharged/recuperated energy from the BMS shunt), so the
-  // rows show "--" until the firmware sends them under these names.
-  const TRIP_FIELDS = ["trip_distance_km", "trip_duration_s", "trip_energy_net_kwh", "trip_energy_out_kwh",
-    "trip_energy_regen_kwh", "trip_consumption_kwh_100km"];
+  // Trip computer (VCU-REQ-025/-026): "since start" (trip_*) and "total" (trip_total_*, kept in
+  // the EEPROM, reset with trip_reset=1). Energy comes from the BMS energy counters (eBoxster#58)
+  // and shows "--" until they are on CAN.
+  const TRIP_KEYS = ["distance_km", "duration_s", "avg_speed_kmh", "consumption_kwh_100km", "energy_net_kwh", "energy_regen_kwh"];
+  const TRIP_FIELDS = TRIP_KEYS.map(function (k) { return "trip_" + k; })
+    .concat(TRIP_KEYS.map(function (k) { return "trip_total_" + k; }));
+
+  function tripDuration(field) {
+    const seconds = firstNumericField(state.live || {}, [field]);
+    return seconds === null ? "--" : Math.floor(seconds / 3600) + ":" + String(Math.floor(seconds / 60) % 60).padStart(2, "0");
+  }
+
+  function tripRows(prefix, detail) {
+    return [
+      { label: "Distance", detail: detail, control: porscheLiveNumber([prefix + "distance_km"], 0, "km") },
+      { label: "Driving time", detail: detail, control: porscheValue(tripDuration(prefix + "duration_s"), "h", prefix + "duration_s") },
+      { label: "Average speed", detail: detail, control: porscheLiveNumber([prefix + "avg_speed_kmh"], 0, "km/h") },
+      { label: "Average consumption", detail: detail, control: porscheLiveNumber([prefix + "consumption_kwh_100km"], 1, "kWh/100km") },
+      { label: "Net energy", detail: detail, control: porscheLiveNumber([prefix + "energy_net_kwh"], 2, "kWh") },
+      { label: "Energy recuperated", detail: detail, control: porscheLiveNumber([prefix + "energy_regen_kwh"], 2, "kWh") }
+    ];
+  }
 
   function porscheStopwatchTripMarkup() {
-    const live = state.live || {};
-    const seconds = firstNumericField(live, ["trip_duration_s"]);
-    const duration = seconds === null ? "--" :
-      Math.floor(seconds / 3600) + ":" + String(Math.floor(seconds / 60) % 60).padStart(2, "0");
+    const popup = state.styleTestPopup || "";
+    const resetRow = { label: "Reset total", detail: "Total trip to zero", control: porscheMenuValue("", true),
+      menuKey: "opt:trip_reset", active: popup === "opt:trip_reset" };
     return "<div class=\"pt-layout pt-layout-drive pt-layout-stopwatch\">" +
       "<section class=\"pt-list\">" +
-        porscheRows([
-          { label: "Distance", detail: "Since ignition on", control: porscheLiveNumber(["trip_distance_km"], 1, "km") },
-          { label: "Driving time", detail: "Since ignition on", control: porscheValue(duration, "h", "trip_duration_s") },
-          { label: "Average consumption", detail: "Net energy per distance", control: porscheLiveNumber(["trip_consumption_kwh_100km"], 1, "kWh/100km") },
-          { label: "Net energy", detail: "Out minus recuperated", control: porscheLiveNumber(["trip_energy_net_kwh"], 2, "kWh") },
-          { label: "Energy out", detail: "Left the battery", control: porscheLiveNumber(["trip_energy_out_kwh"], 2, "kWh") },
-          { label: "Energy recuperated", detail: "Back into the battery", control: porscheLiveNumber(["trip_energy_regen_kwh"], 2, "kWh") }
-        ]) +
+        porscheRows(tripRows("trip_", "Since start").concat(tripRows("trip_total_", "Total"), [resetRow])) +
       "</section>" +
       porscheTrackPhoto("trip") +
+      (popup === "opt:trip_reset" ? ecuOptionPopupMarkup("trip_reset") : "") +
     "</div>";
   }
 
@@ -3972,7 +3983,11 @@
         const key = option.getAttribute("data-pt-option-key").slice(4);
         const value = option.getAttribute("data-pt-option-value");
         state.styleTestPopup = null;
-        if (key === "reset_calibration") {
+        if (key === "trip_reset") {
+          if (value === "1") {
+            net.set("trip_reset", 1, "/api/set");
+          }
+        } else if (key === "reset_calibration") {
           if (value === "1") {
             NEEDLE_KEYS.forEach(function (k) {
               delete state.valueDraft[k];

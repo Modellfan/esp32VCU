@@ -17,6 +17,7 @@
 #include "digipot_control.h"
 #include "panel_controls.h"
 #include "tesla_sdu_messages.h"
+#include "trip_computer.h"
 
 // Every data group of the modules, listed once: X(group id, struct type, params:: instance).
 #define SIGNAL_GROUPS(X)                          \
@@ -31,6 +32,7 @@
     X(G_BATTERY, BatterySignals, battery)         \
     X(G_HEATER, HeaterSignals, heater)            \
     X(G_PANEL, PanelSignals, panel)               \
+    X(G_TRIP, TripSignals, trip)                  \
     X(G_CAN, CanManagerSignals, can)
 
 #define SIGNAL_GROUP_ID(id, Type, name) id,

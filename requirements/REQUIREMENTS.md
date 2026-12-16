@@ -286,3 +286,25 @@ Die VCU ersetzt im elektrifizierten Porsche 986 das Verbrennungs-Motorsteuerger�
 - **Umsetzung:** Klasse `PanelButton` (`src/drivers/panel_button.*`: Entprellung 30 ms, Merker, LED-Modi 1 Hz/4 Hz), Logik in `src/app/panel_controls.*` (alle 10 ms aus `loop()`), Bit 1 in `encodeHeaterControl()`, Signale der Gruppe `panel` in `/api/live`, `/api/set?charge_plug_override=0|1`. 0x43A wird zusätzlich auf GVRET-Bus 4 gespiegelt. Prüfstand 2026-12-16 (GVRET): Byte 0 = 0/2/3/0 für aus/Override/Override+Heizung/aus, CRC und 100-ms-Takt korrekt; Heizungs-LED Modus 2 (langsam), nach 5 s ohne 0x439 Modus 3 (schnell); Override-LED Modus 1. Taster selbst nicht angeschlossen, Eingänge nicht geprüft.
 - **Offen:** Auswertung von Bit 1 in 0x43A durch die Zombie-Firmware (übergeordnetes Projekt); Pegel der DIN5–8-Optokoppler (aktiv high oder low) am Prüfstand bestätigen; Rückmeldung des Heizungsschützes fehlt bis eBoxster#60 gelöst ist.
 
+### VCU-REQ-025 – Trip-Rechner seit Start und gesamt
+- **Typ:** funktional / Bedienung
+- **Priorität:** should
+- **Status:** approved (Nutzer 2026-12-16, Issue #41)
+- **Anforderung:** Die VCU muss zwei Trips führen: „seit Start“ und „gesamt“. Beide zählen Strecke, Fahrzeit, Durchschnittsgeschwindigkeit, Netto-Energie, rekuperierte Energie und Durchschnittsverbrauch im selben Takt.
+  - „Seit Start“ beginnt bei null, wenn die VCU startet oder der vom Zombie-Slave gemeldete Fahrzeugzustand SLEEP verlässt.
+  - „Gesamt“ zählt über Neustarts weiter, bis der Nutzer ihn zurücksetzt; die VCU speichert ihn spätestens alle 60 s und beim Anhalten im EEPROM.
+  - Strecke = Zuwachs des Kilometerzählers des Kombis (1 km Auflösung). Fahrzeit = Zeit mit mehr als 1 km/h (ABS-Referenzgeschwindigkeit). Durchschnittsgeschwindigkeit = Strecke ÷ Fahrzeit.
+  - Energie aus den Energiezählern des TeensyBMS (Differenz der Zähler, eBoxster#58); solange diese fehlen, sind die Energiewerte leer.
+- **Akzeptanz:** Gegeben die VCU mit Fahrzeug-CAN. Wenn der Kilometerzähler (0x520 Slot 0) um 1 steigt, dann steigen beide Strecken um 1 km. Wenn die Referenzgeschwindigkeit über 1 km/h liegt, zählt die Fahrzeit, darunter nicht. Nach einem Neustart sind „seit Start“ = 0 und „gesamt“ höchstens 60 s Fahrt hinter dem Stand vor dem Neustart. Nach „Gesamt zurücksetzen“ ist „gesamt“ = 0, auch nach einem Neustart. Ohne BMS-Energiezähler zeigt die Oberfläche bei Energie und Verbrauch „--“.
+- **Abhängigkeiten:** VCU-REQ-020; VCU-DEC-017, -022
+- **Umsetzung:** `src/app/trip_computer.*` (alle 100 ms aus `updateOutputs()`), Speicherung `src/services/trip_storage.h` (Web-Task), Signale `trip_*`/`trip_total_*`, `/api/set?trip_reset=1`. Prüfstand 2026-12-16: Felder in `/api/live`, Energie `null`; Reset gespeichert und nach Neustart geladen (`[TRIP] total loaded … seq 1`). Zählen von Strecke und Fahrzeit nicht geprüft (kein Fahrzeug-CAN am Prüfstand).
+- **Offen:** Botschaft und Signale des BMS-Energiezählers (eBoxster#58).
+
+### VCU-REQ-026 – Trip-Seite der Oberfläche
+- **Typ:** Bedienung
+- **Priorität:** should
+- **Status:** approved (Nutzer 2026-12-16)
+- **Anforderung:** Die Trip-Seite zeigt für „seit Start“ und „gesamt“ Strecke, Fahrzeit, Durchschnittsgeschwindigkeit, Durchschnittsverbrauch, Netto-Energie und rekuperierte Energie (ohne „Energy out“) und bietet „Gesamt zurücksetzen“ mit Bestätigung.
+- **Akzeptanz:** Die Seite zeigt beide Blöcke mit diesen Zeilen; „Energy out“ fehlt; nach „Reset“ im Bestätigungsdialog sendet die Oberfläche `trip_reset=1`.
+- **Abhängigkeiten:** VCU-REQ-011, -025
+

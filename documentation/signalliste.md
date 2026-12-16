@@ -306,6 +306,9 @@ Decoder `src/comms/battery_messages.cpp`; Frames mit falscher CRC werden verworf
 | `charge_plug_override` | Stecker-Override an den Zombie-Slave (0x43A Byte 0 Bit 1, Vorschlag VCU-DEC-021); Taster 2 oder `/api/set?charge_plug_override=0\|1`; nach Start aus | bool | TX | [E]Zombie | – |  | VCU-REQ-024 |
 | `panel1_on_in`, `panel1_off_in`, `panel2_on_in`, `panel2_off_in` | Bedientaster, entprellte Kontakte EIN/AUS (DIN5–DIN8) | bool | intern | [E]Zombie | – |  | VCU-REQ-024 |
 | `panel1_led_mode`, `panel2_led_mode` | Kontroll-LED der Taster (DOUT1/DOUT2): 0 aus, 1 an, 2 langsam, 3 schnell blinkend | – | intern | [E]Zombie | – |  | VCU-REQ-024 |
+| `trip_distance_km`, `trip_duration_s`, `trip_avg_speed_kmh` | Trip seit Start: Strecke (Kilometerzähler 0x520, 1 km), Fahrzeit über 1 km/h, Durchschnitt | km, s, km/h | intern | Uhr/Trip | Uhr/Trip |  | VCU-REQ-025 |
+| `trip_energy_net_kwh`, `trip_energy_regen_kwh`, `trip_consumption_kwh_100km` | Trip seit Start: Energie aus BMS-Energiezählern (eBoxster#58), bis dahin `null` | kWh, kWh/100 km | intern | Uhr/Trip | Uhr/Trip |  | VCU-REQ-025 |
+| `trip_total_*` (gleiche sechs Werte) | Trip gesamt seit Reset, im EEPROM (VCU-DEC-022); Reset mit `/api/set?trip_reset=1` | wie oben | intern, gesp. | Uhr/Trip | Uhr/Trip |  | VCU-REQ-025 |
 
 ### 4.2 Empfangen
 

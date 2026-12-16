@@ -759,11 +759,20 @@ def test_night_mode_from_light_dimmer(page, server, api):
 
 
 def test_trip_rows_show_dash_until_firmware_sends(page, server, api):
-    """Trip page (user 2026-12-12): distance, time, consumption, net/out/recuperated energy; "--" without data."""
+    """VCU-REQ-026: trip since start and total (distance, time, average speed, consumption, net and
+    recuperated energy, no "Energy out"); energy "--" without BMS counters; reset total sends trip_reset=1."""
     open_app(page, server)
     goto_section(page, "stopwatch")
     page.wait_for_timeout(800)
     text = page.locator(".pt-list").inner_text()
-    for label in ["Distance", "Driving time", "Average consumption", "Net energy", "Energy out", "Energy recuperated"]:
+    for label in ["Distance", "Driving time", "Average speed", "Average consumption", "Net energy", "Energy recuperated",
+                  "Since start", "Total", "Reset total"]:
         assert label in text, label
-    assert page.evaluate("() => document.querySelector(\"[data-chart-key='trip_energy_regen_kwh']\").textContent") == "--kWh"
+    assert "Energy out" not in text
+    for key in ("trip_energy_regen_kwh", "trip_total_energy_regen_kwh"):
+        assert page.evaluate(f"() => document.querySelector(\"[data-chart-key='{key}']\").textContent") == "--kWh"
+    # dispatch the click on the row: a mouse click on a half visible row lets the list snap between
+    # pointerdown and pointerup, the click then goes to the list (mouse only; touch does not snap)
+    page.locator(".pt-row[data-pt-menu-key='opt:trip_reset']").dispatch_event("click")
+    page.click("[data-pt-option-key='opt:trip_reset'][data-pt-option-value='1']")
+    assert wait_until(lambda: any(s["path"] == "/api/set" and s["key"] == "trip_reset" for s in api.stats()["sets"]), 5)

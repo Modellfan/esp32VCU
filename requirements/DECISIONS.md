@@ -156,3 +156,11 @@ Status: `proposed` (Vorschlag), `accepted` (vom Nutzer bestätigt oder bestehend
 - **Entscheidung:** B. Eingänge DIN5–8 (GPIO42/41/40/38): Taster 1 EIN/AUS, Taster 2 EIN/AUS. LEDs auf DOUT1 (GPIO21) und DOUT2 (GPIO47). Die Lüfterausgänge sind vorerst nicht zugewiesen; die RGB-Status-LED an GPIO48 bleibt, DOUT3 bleibt deshalb ungenutzt. Der Stecker-Override wird als Bit 1 von 0x43A Byte 0 gesendet (Zähler/CRC unverändert); Vorschlag an das übergeordnete Projekt, bis dahin ignoriert der Zombie-Slave das Bit.
 - **Konsequenzen:** Lüfter sind bis zur Festlegung neuer Ausgänge ohne Ansteuerung (Relais an DOUT1/2 abklemmen). Änderung einer gesendeten Botschaft auf CAN0: mit GVRET-Mitschnitt prüfen. DIN1–4 bleiben frei.
 
+## VCU-DEC-022 – Trip-Gesamtwerte in eigenem EEPROM-Bereich
+- **Status:** accepted (Nutzer 2026-12-16)
+- **Betroffene Requirements:** VCU-REQ-020, -025
+- **Kontext:** Die Einstellungen (VCU-DEC-017) werden nur bei Änderung geschrieben. Der Gesamt-Trip ändert sich beim Fahren laufend; der Strom der VCU kann jederzeit wegfallen.
+- **Optionen:** A: Trip in den Einstellungs-Datensatz (neue Version, jede Minute ein Einstellungs-Slot); B: eigener Datensatz mit demselben Slot-Verfahren an eigener Adresse.
+- **Entscheidung:** B. Eigener Datensatz („TRIP“, 16 Slots, ab Adresse 4096) mit Magic, Version, Sequenznummer und FNV-1a-Prüfsumme; geschrieben alle 60 s und beim Anhalten, wenn sich etwas geändert hat, sowie sofort nach einem Reset. Gespeichert werden Strecke, Fahrzeit und Energiezähler-Summen.
+- **Konsequenzen:** Etwa 500 000 Schreibvorgänge in 10 Jahren (2 h Fahrt pro Tag), verteilt auf 16 Slots: unkritisch für den AT24C256 (1 Mio. Zyklen je Seite). Bei Stromausfall geht höchstens eine Minute Fahrt verloren. Die Einstellungen bleiben unverändert.
+

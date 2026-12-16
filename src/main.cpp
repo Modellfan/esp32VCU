@@ -36,6 +36,7 @@
 #include "serial_console.h"
 #include "status_led.h"
 #include "tesla_sdu_messages.h"
+#include "trip_computer.h"
 #include "webinterface.h"
 
 //---------------------------------------------------------------------------
@@ -122,6 +123,7 @@ void updateOutputs(uint32_t nowMs) {
         fanLevel = params::fan.fan_level;
         fuelGaugePct = params::digipot.digipot_pct;
         encodeHeaterControl(heaterFrame);  // 0x43A to the Zombie-Slave (VCU-REQ-021)
+        tripUpdate(nowMs);                 // trip computer (VCU-REQ-025)
     }
     // Hardware outside the lock (the potentiometer needs about 2 ms per change).
     coolantFanWrite(fanLevel >= 1U, fanLevel >= 2U);
@@ -190,6 +192,7 @@ void setup() {
     // the lowest priority. setup() returns at once, so loop() polls CAN without delay.
     eepromBegin();       // AT24C (I2C); before the ECU task (I2C failed when started after it, bench 2026-11-14)
     persistenceBegin();  // charging parameters, fan mode, best times (VCU-REQ-020)
+    tripBegin();         // total trip (VCU-REQ-025)
     xTaskCreatePinnedToCore(ecuTask, "vcu_ecu", 8192, nullptr, params::can.ecu_task_priority, nullptr, 1);
     webinterfaceBegin(params::can.web_task_priority);
     VCU_LOG("[VCU] started, ECU task period %u ms\n", (unsigned)params::can.ecu_period_ms);
