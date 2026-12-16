@@ -35,6 +35,8 @@ constexpr int GPIO_CAN0_RX = 19;
 
 // X9C103S digital potentiometer (fuel gauge sender emulation). INC/UD were GPIO5/6, which
 // CAN3 uses since 2026-11-10: the fuel gauge stays disabled until new pins are set (user).
+// Schematic (documentation/hardware/Schematic_ESP32-VCU_2026-12-16.pdf) has AIN1 on GPIO4: the
+// firmware never drives it while the digipot is disabled; move CS when the fuel gauge returns (#20).
 constexpr int GPIO_DIGIPOT_CS = 4;
 constexpr int GPIO_DIGIPOT_INC = GPIO_UNASSIGNED;
 constexpr int GPIO_DIGIPOT_UD = GPIO_UNASSIGNED;
@@ -44,11 +46,21 @@ constexpr int GPIO_FAN_STAGE1 = 21;  // DOUT1
 constexpr int GPIO_FAN_STAGE2 = 47;  // DOUT2
 
 // AT24C I2C EEPROM (persistent data), added 2026-11-10 (user). GPIO37 is free: N8 module without PSRAM.
+// The schematic labels GPIO39 SDA1 and GPIO37 SCL1 (swapped); the built board works as below
+// (eeprom-test PASS 2026-12-16).
 constexpr int GPIO_EEPROM_SCL = 39;
 constexpr int GPIO_EEPROM_SDA = 37;
 
-// On-board WS2812 RGB LED.
+// On-board WS2812 RGB LED, driven as status LED (drivers/status_led.h, RGB_BUILTIN). The schematic
+// also routes GPIO48 to DOUT3: with a DOUT3 driver fitted the LED data pulses would switch it.
 constexpr int GPIO_RGB_LED = 48;
+
+// Digital inputs DIN1..DIN4 via the 24 V level converter (schematic sheets 3 and 5, 2026-12-16).
+// Reserved, not used by the firmware yet. DIN5..DIN8 would be GPIO42/41/40/38.
+constexpr int GPIO_DIN1 = 15;
+constexpr int GPIO_DIN2 = 16;
+constexpr int GPIO_DIN3 = 1;
+constexpr int GPIO_DIN4 = 2;
 
 constexpr bool CAN0_ENABLED = GPIO_CAN0_TX != GPIO_UNASSIGNED && GPIO_CAN0_RX != GPIO_UNASSIGNED;
 constexpr bool DIGIPOT_ENABLED = GPIO_DIGIPOT_INC != GPIO_UNASSIGNED && GPIO_DIGIPOT_UD != GPIO_UNASSIGNED;
@@ -62,6 +74,7 @@ constexpr int kAssignedPins[] = {
     GPIO_FAN_STAGE1, GPIO_FAN_STAGE2,
     GPIO_EEPROM_SCL, GPIO_EEPROM_SDA,
     GPIO_RGB_LED,
+    GPIO_DIN1, GPIO_DIN2, GPIO_DIN3, GPIO_DIN4,
 };
 
 constexpr bool pinsUnique(const int *pins, int count) {
