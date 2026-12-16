@@ -601,12 +601,10 @@
           subtitle: "Reference state used by the adjustment page.",
           rows: [
             field("AP SSID", textField("ap_ssid", "eboxster")),
-            field("Cluster Counter", intField("cluster_counter", "")),
             field("Tempomat Button", boolField("tempomat_button", "PRESSED", "IDLE"))
           ],
           hero: [
-            field("SSID", textField("ap_ssid", "eboxster")),
-            field("Counter", intField("cluster_counter", ""))
+            field("SSID", textField("ap_ssid", "eboxster"))
           ]
         }
       ]
@@ -693,7 +691,6 @@
           subtitle: "Timing context derived from live counters and speed.",
           rows: [
             field("SDU Uptime", intField("sdu_uptime", "10ms")),
-            field("Cluster Counter", intField("cluster_counter", "")),
             field("Vehicle Speed", fixedField("vehicle_speed_510", 1, "km/h")),
             field("Reference Speed", fixedField("vref_kmh", 1, "km/h"))
           ],

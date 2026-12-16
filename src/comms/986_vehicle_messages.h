@@ -41,11 +41,16 @@ struct VehicleSignals {
     float lateral_acceleration = 0.0f;
 
     float ambient_temperature = 0.0f;
-    float oil_pressure = 0.0f;
+    float oil_pressure = 0.0f;        // NAN for raw 0xFF (DBC: not available, all logs)
     uint8_t light_dimmer = 0;
-    uint8_t cluster_counter = 0;
+    // 0x520 byte 5 (DBC Kombi_Mux 40|2 + Odometer_km_0..3 42|6, issue #13): one 6-bit slot per
+    // frame. Slot 0 counts +1 per km; weights of slots 1-3 OPEN (986 #5), so only raw slots here.
+    uint8_t odometer_slot0 = 0;
+    uint8_t odometer_slot1 = 0;
+    uint8_t odometer_slot2 = 0;
+    uint8_t odometer_slot3 = 0;
 
-    bool vorzeichen_rb = false;
+    // 0x0C0 (DBC Lenkwinkel__RB_ 5|11 signed, 2.5 deg, issue #15): + = right turn (logs 2026-12-16).
     float lenkwinkel_rb = 0.0f;
     bool lws_ok_rb = false;
     bool lws_abgleich_rb = false;

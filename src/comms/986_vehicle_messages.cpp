@@ -122,9 +122,16 @@ bool decode986Vehicle0x520(const CANMessage &frame) {
     }
 
     params::vehicle.ambient_temperature = readBitsLE(frame.data, 24, 8) * 0.5f - 40.0f;
-    params::vehicle.oil_pressure = readBitsLE(frame.data, 32, 8) * 0.04f;
+    const uint8_t rawOil = (uint8_t)readBitsLE(frame.data, 32, 8);
+    params::vehicle.oil_pressure = rawOil == 0xFFU ? NAN : rawOil * 0.04f;
     params::vehicle.light_dimmer = (uint8_t)readBitsLE(frame.data, 8, 8);
-    params::vehicle.cluster_counter = (uint8_t)readBitsLE(frame.data, 40, 8);
+    const uint8_t slot = (uint8_t)readBitsLE(frame.data, 42, 6);
+    switch (readBitsLE(frame.data, 40, 2)) {
+        case 0: params::vehicle.odometer_slot0 = slot; break;
+        case 1: params::vehicle.odometer_slot1 = slot; break;
+        case 2: params::vehicle.odometer_slot2 = slot; break;
+        default: params::vehicle.odometer_slot3 = slot; break;
+    }
     return true;
 }
 
@@ -136,12 +143,14 @@ void encode986Vehicle0x520(CANMessage &frame) {
     }
 
     const uint8_t rawAmbient = clampU8((int32_t)((params::vehicle.ambient_temperature + 40.0f) / 0.5f + 0.5f));
-    const uint8_t rawOilPressure = clampU8((int32_t)(params::vehicle.oil_pressure / 0.04f + 0.5f));
+    const float oil = params::vehicle.oil_pressure;
+    const uint8_t rawOilPressure = isfinite(oil) ? clampU8((int32_t)(oil / 0.04f + 0.5f)) : (uint8_t)0xFFU;
 
     writeBitsLE(frame.data, 24, 8, rawAmbient);
     writeBitsLE(frame.data, 32, 8, rawOilPressure);
     writeBitsLE(frame.data, 8, 8, params::vehicle.light_dimmer);
-    writeBitsLE(frame.data, 40, 8, params::vehicle.cluster_counter);
+    writeBitsLE(frame.data, 40, 2, 0U);  // slot 0 only
+    writeBitsLE(frame.data, 42, 6, params::vehicle.odometer_slot0 & 0x3FU);
 }
 
 bool decode986Vehicle0x00C0(const CANMessage &frame) {
@@ -149,8 +158,9 @@ bool decode986Vehicle0x00C0(const CANMessage &frame) {
         return false;
     }
 
-    params::vehicle.vorzeichen_rb = readBitsLE(frame.data, 15, 1) != 0;
-    params::vehicle.lenkwinkel_rb = readBitsLE(frame.data, 5, 10) * 2.5f - 720.0f;
+    // Issue #15: bits 5-15 are one signed 11-bit value; before, bit 15 was read as a separate
+    // sign and the angle as 10 bit - 720 (centre showed -720 deg).
+    params::vehicle.lenkwinkel_rb = signExtend(readBitsLE(frame.data, 5, 11), 11) * 2.5f;
     params::vehicle.lws_ok_rb = readBitsLE(frame.data, 4, 1) != 0;
     params::vehicle.lws_abgleich_rb = readBitsLE(frame.data, 3, 1) != 0;
     params::vehicle.frei_lenkwinkel_1_1_rb = readBitsLE(frame.data, 2, 1) != 0;
@@ -166,17 +176,14 @@ void encode986Vehicle0x00C0(CANMessage &frame) {
         frame.data[i] = 0;
     }
 
-    const int32_t rawAngle = (int32_t)((params::vehicle.lenkwinkel_rb + 720.0f) / 2.5f + 0.5f);
-    uint16_t rawAngleClamped = 0;
-    if (rawAngle > 0) {
-        rawAngleClamped = (uint16_t)rawAngle;
+    int32_t rawAngle = (int32_t)lroundf(params::vehicle.lenkwinkel_rb / 2.5f);
+    if (rawAngle > 1023) {
+        rawAngle = 1023;
     }
-    if (rawAngleClamped > 0x03FFU) {
-        rawAngleClamped = 0x03FFU;
+    if (rawAngle < -1024) {
+        rawAngle = -1024;
     }
-
-    writeBitsLE(frame.data, 15, 1, params::vehicle.vorzeichen_rb ? 1U : 0U);
-    writeBitsLE(frame.data, 5, 10, rawAngleClamped);
+    writeBitsLE(frame.data, 5, 11, (uint32_t)rawAngle & 0x07FFU);
     writeBitsLE(frame.data, 4, 1, params::vehicle.lws_ok_rb ? 1U : 0U);
     writeBitsLE(frame.data, 3, 1, params::vehicle.lws_abgleich_rb ? 1U : 0U);
     writeBitsLE(frame.data, 2, 1, params::vehicle.frei_lenkwinkel_1_1_rb ? 1U : 0U);

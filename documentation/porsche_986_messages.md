@@ -30,7 +30,7 @@ Zykluszeiten aus dem Standmitschnitt `can_logs/986_log_stand.csv` (Originalfahrz
 Arbeitsliste fürs Reverse Engineering (aus den `OPEN`-Kommentaren der DBC).
 
 - **#4** ([0x510](#msg-0x510)): bits 40 and 43 always 1 in all logs incl. start-up; bit 45 set only in 986start and the first 4 s of 20261119_stand (before an ignition cycle); Tempomat and steering-wheel buttons never seen set.
-- **#5** ([0x520](#msg-0x520)): weights of slots 1-3 (64/4096/262144 assumed: 20 952 km at the end of fahrt2) and total vs trip odometer - compare with an odometer photo; meaning of byte 2.
+- **#5** ([0x520](#msg-0x520)): weights of slots 1-3 and total vs trip odometer - compare with PIWIS. Slot values 986_log_stand 12/7/4/0, end of fahrt2 24/7/5/0: slot 0 fell 12 -> 7 while slot 2 rose 4 -> 5 and slot 1 stayed, i.e. a carry from slot 0 into slot 2, so slot0 + 64*slot2 + 4096*slot1 (29 016 km, 76 km between the logs) is most likely; the former assumption slot0 + 64*slot1 + 4096*slot2 (20 952 km) needs 4108 km between the logs. Meaning of byte 2. OilPressure: the cluster reads the oil pressure switch itself on plug I (blue) pin 6, wire 0.35 GN/WT via X3/1 pin 27 to the switch against ground (wiring diagram '00 model, sheet 3; same in '97-'99 and '01); no DME signal involved.
 - **#6** ([0x280](#msg-0x280)): meaning of bytes 1, 4, 6, 7 (VW PQ Motor_1: inner torque, inner torque without intervention, mechanical loss torque, driver torque request) needs the original DME at different pedal positions with the engine running; whether the VCU should copy byte 1 bit 12 and byte 5 = 0 is open.
 - **#11** (allgemein): no log yet with cruise control/steering-wheel buttons, lights/dimmer operated, hazard lights or an ABS stop.
 - **#13** (allgemein): 20261119_stand shows two VCU send gaps (90.94-91.03 s with other frames still logged, 256.48-256.56 s with nothing logged); cause unknown.
@@ -248,7 +248,7 @@ Sender: INSTR · DLC 8 · Zyklus 20 ms (Original) · [zur Übersicht](#übersich
 
 0x520. Byte 0 always 0x01; bytes 6-7 always 0 (VW PQ Kombi_3 odometer layout 40|20 refuted). Byte 5 is a 4-slot multiplex (Kombi_Mux bits 40-41, 6 data bits, 100 ms per slot, 400 ms cycle); slot 0 counts +1 per km (14 steps in fahrt1/fahrt2, 0.989 km per step against BR1_Rad_kmh), values carry on across logs. OilPressure 0xFF in all logs (not available).
 
-- **Offen (#5):** weights of slots 1-3 (64/4096/262144 assumed: 20 952 km at the end of fahrt2) and total vs trip odometer - compare with an odometer photo; meaning of byte 2.
+- **Offen (#5):** weights of slots 1-3 and total vs trip odometer - compare with PIWIS. Slot values 986_log_stand 12/7/4/0, end of fahrt2 24/7/5/0: slot 0 fell 12 -> 7 while slot 2 rose 4 -> 5 and slot 1 stayed, i.e. a carry from slot 0 into slot 2, so slot0 + 64*slot2 + 4096*slot1 (29 016 km, 76 km between the logs) is most likely; the former assumption slot0 + 64*slot1 + 4096*slot2 (20 952 km) needs 4108 km between the logs. Meaning of byte 2. OilPressure: the cluster reads the oil pressure switch itself on plug I (blue) pin 6, wire 0.35 GN/WT via X3/1 pin 27 to the switch against ground (wiring diagram '00 model, sheet 3; same in '97-'99 and '01); no DME signal involved.
 
 | Signal | Start | Len | Byteorder | Typ | Faktor | Offset | Bereich | Einheit | Empfänger | Kommentar | Werte |
 | --- | ---: | ---: | --- | --- | ---: | ---: | --- | --- | --- | --- | --- |

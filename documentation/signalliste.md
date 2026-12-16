@@ -110,8 +110,7 @@ Die VCU ersetzt das Motorsteuergerät; Werte sind Ausgaben ans Kombi. Setzbar ü
 
 | API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
-| `lenkwinkel_rb` | Lenkwinkel | ° | RX | Fzg/Fzg | Uhr |  |  |
-| `vorzeichen_rb` | Lenkwinkel | ° | RX | Fzg/Fzg | Uhr |  |  |
+| `lenkwinkel_rb` | Lenkwinkel, Bits 5–15 vorzeichenbehaftet · 2,5° (+ = rechts; Skalierung am Anschlag offen, 986 #15) | ° | RX | Fzg/Fzg | Uhr |  | seit #15; `vorzeichen_rb` entfällt |
 | `lws_ok_rb` | Gültigkeit/Abgleich Lenkwinkel | bool | RX | – | – |  |  |
 | `lws_abgleich_rb` | Gültigkeit/Abgleich Lenkwinkel | bool | RX | – | – |  |  |
 | `fine_check_rb` | Gültigkeit/Abgleich Lenkwinkel | bool | RX | – | – |  |  |
@@ -180,8 +179,8 @@ Die VCU ersetzt das Motorsteuergerät; Werte sind Ausgaben ans Kombi. Setzbar ü
 |---|---|---|---|---|---|---|---|
 | `ambient_c` | Außentemperatur | °C | RX | [E]Cluster/Power | Home, Klima | ✓ |  |
 | `light_dimmer` | Lichtdimmer | – | RX | [E]Adjust/Setup, [E]Cluster/Inputs | Nachtmodus der UI |  |  |
-| `oil_pressure_bar` | Öldruck | bar | RX | [E]Cluster/Power | – (kein Verbrenner) |  |  |
-| `cluster_counter` | Zähler Kombi | – | RX | [E]Adjust/Info, [E]Cluster/Inputs; Uhr/Runde (als Rundenzähler, Fehler) | – |  |  |
+| `oil_pressure_bar` | Öldruck (`null` bei 0xFF = nicht verfügbar, in allen Logs) | bar | RX | [E]Cluster/Power | – (kein Verbrenner) |  |  |
+| `odometer_slot0` … `odometer_slot3` | Kilometerstand 0x520 Byte 5, 4-fach-Multiplex (Kombi_Mux) mit je 6 bit; Slot 0 zählt +1 je km, Gewichtung der Slots 1–3 offen (986 #5, #5) | – | RX | [E]Fzg | Fzg (Kilometerstand, nach #5) |  | seit #13; ersetzt `cluster_counter` (war Byte 5 als Zähler gelesen) |
 
 #### 0x440 AT_Line1 (Getriebe) · Sender Getriebesteuergerät
 
