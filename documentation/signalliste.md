@@ -303,6 +303,9 @@ Decoder `src/comms/battery_messages.cpp`; Frames mit falscher CRC werden verworf
 | API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
 | `heater_request` | Heizung einschalten (an Zombie-Slave, 100 ms, Zähler + CRC; nach Start aus, nicht gespeichert) | bool | TX 0x43A (Referenz ZS, mVCU; VCU-REQ-021) | – (nur `/io`) | Klima (Schalter) | ✓ (Klima) |  |
+| `charge_plug_override` | Stecker-Override an den Zombie-Slave (0x43A Byte 0 Bit 1, Vorschlag VCU-DEC-021); Taster 2 oder `/api/set?charge_plug_override=0\|1`; nach Start aus | bool | TX | [E]Zombie | – |  | VCU-REQ-024 |
+| `panel1_on_in`, `panel1_off_in`, `panel2_on_in`, `panel2_off_in` | Bedientaster, entprellte Kontakte EIN/AUS (DIN5–DIN8) | bool | intern | [E]Zombie | – |  | VCU-REQ-024 |
+| `panel1_led_mode`, `panel2_led_mode` | Kontroll-LED der Taster (DOUT1/DOUT2): 0 aus, 1 an, 2 langsam, 3 schnell blinkend | – | intern | [E]Zombie | – |  | VCU-REQ-024 |
 
 ### 4.2 Empfangen
 

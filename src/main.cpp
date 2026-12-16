@@ -1,7 +1,8 @@
 // eBoxster VCU – the whole sequence in one place (VCU-DEC-015).
 //
 // loop() (core 1): pollVehicleCAN, pollTeslaCAN, pollBatteryCAN, pollSpareCAN continuously;
-//                  updateOutputs (fan, fuel gauge) every 100 ms; CAN error counters every 300 ms.
+//                  panel buttons every 10 ms; updateOutputs (fan, fuel gauge, 0x43A) every 100 ms;
+//                  CAN error counters every 300 ms.
 // ecuTask (core 1, every 10 ms, higher priority): updateCluster -> emulateECUCAN (5 ECU frames).
 // Web task (core 0, lowest priority, src/services/webinterface.cpp): WiFi, web API, PWA,
 //                  GVRET, log, LED. It starts WiFi itself, so CAN runs before WiFi is up.
@@ -11,7 +12,7 @@
 // params lock (src/services/params_lock.h).
 //
 // Folders: app/ (cluster calculation), comms/ (CAN codecs),
-// drivers/ (CAN manager with receive monitor, fan, fuel gauge, EEPROM, LED), services/ (web, signal table, lock, GVRET, log).
+// drivers/ (CAN manager with receive monitor, fan, fuel gauge, EEPROM, panel buttons), services/ (web, signal table, lock, GVRET, log).
 #include <Arduino.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
@@ -29,6 +30,7 @@
 #include "gvret_bridge.h"
 #include <esp_task_wdt.h>
 #include <esp_system.h>
+#include "panel_controls.h"
 #include "params_lock.h"
 #include "persistence.h"
 #include "serial_console.h"
@@ -107,6 +109,7 @@ void emulateECUCAN(CANMessage (&frames)[ECU_FRAME_COUNT]) {
 // Outputs every 100 ms: fan automatic and relays, fuel gauge potentiometer.
 //---------------------------------------------------------------------------
 constexpr uint32_t OUTPUT_PERIOD_MS = 100;
+constexpr uint32_t PANEL_PERIOD_MS = 10;
 
 void updateOutputs(uint32_t nowMs) {
     uint8_t fanLevel;
@@ -124,6 +127,7 @@ void updateOutputs(uint32_t nowMs) {
     coolantFanWrite(fanLevel >= 1U, fanLevel >= 2U);
     digipotApply(fuelGaugePct);
     can0Send(heaterFrame);  // every 100 ms; the Zombie-Slave drops the request after 500 ms
+    gvretBridgeObserve(heaterFrame, GVRET_BUS_TX);  // like the ECU frames: VCU-sent frames on GVRET bus 4
     ParamsGuard guard;
     coolantFanReportState();
     digipotReportState();
@@ -167,6 +171,7 @@ void setup() {
     serialConsolePrintBuildInfo();
     paramsLockInit();
     fastledInit();
+    panelControlsBegin();
     digipotBegin();
     coolantFanBegin();
     canManager_setup();  // CAN0 (TWAI), CAN1..CAN3: receive from here on
@@ -195,6 +200,7 @@ void setup() {
 void loop() {
     static uint32_t lastOutputs = 0;
     static uint32_t lastErrors = 0;
+    static uint32_t lastPanel = 0;
     const uint32_t nowMs = millis();
     {
         ParamsGuard guard;
@@ -202,6 +208,11 @@ void loop() {
         pollTeslaCAN();
         pollBatteryCAN();
         pollSpareCAN();
+    }
+    if (nowMs - lastPanel >= PANEL_PERIOD_MS) {  // panel buttons and LEDs (VCU-REQ-024)
+        lastPanel = nowMs;
+        ParamsGuard guard;
+        panelControlsUpdate(nowMs);
     }
     if (nowMs - lastOutputs >= OUTPUT_PERIOD_MS) {
         lastOutputs = nowMs;

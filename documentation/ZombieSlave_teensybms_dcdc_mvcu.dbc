@@ -136,6 +136,7 @@ BO_ 1081 mVCU_HeaterStatus: 8 ZombieSlave
 
 BO_ 1082 mVCU_HeaterControl: 8 mVCU
  SG_ Heater_CloseRequest : 0|1@1+ (1,0) [0|1] "" ZombieSlave
+ SG_ ChargePlug_Override : 1|1@1+ (1,0) [0|1] "" ZombieSlave
  SG_ Heater_ControlCounter : 48|4@1+ (1,0) [0|15] "" ZombieSlave
  SG_ Heater_ControlCrc : 56|8@1+ (1,0) [0|255] "" ZombieSlave
 
@@ -196,3 +197,4 @@ VAL_ 1081 Heater_ThermalSwitchIn 0 "Open_Overtemp" 1 "Closed_Ok" ;
 VAL_ 1081 Heater_ContactorOut 0 "Off" 1 "On" ;
 VAL_ 1081 Heater_CanContactorRequest 0 "Off" 1 "On" ;
 VAL_ 1082 Heater_CloseRequest 0 "Off" 1 "Request_Close" ;
+CM_ SG_ 1082 ChargePlug_Override "Proposal of the esp32VCU (VCU-DEC-021, 2026-12-16): charge plug detect override from panel button 2. Not evaluated by the Zombie-Slave yet.";

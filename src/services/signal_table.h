@@ -15,6 +15,7 @@
 #include "cluster_calc.h"
 #include "coolant_fan_control.h"
 #include "digipot_control.h"
+#include "panel_controls.h"
 #include "tesla_sdu_messages.h"
 
 // Every data group of the modules, listed once: X(group id, struct type, params:: instance).
@@ -29,6 +30,7 @@
     X(G_CHARGING, ChargingSignals, charging)      \
     X(G_BATTERY, BatterySignals, battery)         \
     X(G_HEATER, HeaterSignals, heater)            \
+    X(G_PANEL, PanelSignals, panel)               \
     X(G_CAN, CanManagerSignals, can)
 
 #define SIGNAL_GROUP_ID(id, Type, name) id,

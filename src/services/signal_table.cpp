@@ -259,6 +259,13 @@ const SignalDef kSignals[] = {
     SIG("battery_plug_connected", G_BATTERY, params::BatterySignals, plug_connected, F_BOOL, 0, RX_BATTERY, 0),
     SIG("battery_crc_errors", G_BATTERY, params::BatterySignals, crc_errors, F_UINT, 0, RX_NONE, 0),
     SIG("heater_request", G_HEATER, params::HeaterSignals, heater_request, F_BOOL, 0, RX_NONE, 0),
+    SIG("charge_plug_override", G_PANEL, params::PanelSignals, charge_plug_override, F_BOOL, 0, RX_NONE, 0),
+    SIG("panel1_on_in", G_PANEL, params::PanelSignals, panel1_on_in, F_BOOL, 0, RX_NONE, 0),
+    SIG("panel1_off_in", G_PANEL, params::PanelSignals, panel1_off_in, F_BOOL, 0, RX_NONE, 0),
+    SIG("panel2_on_in", G_PANEL, params::PanelSignals, panel2_on_in, F_BOOL, 0, RX_NONE, 0),
+    SIG("panel2_off_in", G_PANEL, params::PanelSignals, panel2_off_in, F_BOOL, 0, RX_NONE, 0),
+    SIG("panel1_led_mode", G_PANEL, params::PanelSignals, panel1_led_mode, F_UINT, 0, RX_NONE, 0),
+    SIG("panel2_led_mode", G_PANEL, params::PanelSignals, panel2_led_mode, F_UINT, 0, RX_NONE, 0),
     // CAN manager settings and status (params::can, src/drivers/canmanager_api.h)
     SIG("can_bitrate", G_CAN, params::CanManagerSignals, bitrate, F_UINT, 0, RX_NONE, 0),
     SIG("can_spi_clock_hz", G_CAN, params::CanManagerSignals, spi_clock_hz, F_UINT, 0, RX_NONE, 0),

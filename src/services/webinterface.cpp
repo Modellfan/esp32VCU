@@ -356,6 +356,8 @@ void handleSet() {
                 params::charging.ac_current_limit_a = (uint8_t)level;
             } else if (key == "heater_request" && parseLevel(value, 0, 1, level)) {
                 params::heater.heater_request = level != 0;  // sent in 0x43A every 100 ms
+            } else if (key == "charge_plug_override" && parseLevel(value, 0, 1, level)) {
+                params::panel.charge_plug_override = level != 0;  // 0x43A bit 1 (VCU-REQ-024)
             } else if (key == "digital_pot_pct" && parseLevel(value, 0, 100, level)) {
                 params::digipot.digipot_pct = (uint8_t)level;
                 outputs = true;

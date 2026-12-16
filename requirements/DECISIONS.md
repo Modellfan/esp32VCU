@@ -147,3 +147,12 @@ Status: `proposed` (Vorschlag), `accepted` (vom Nutzer bestätigt oder bestehend
 - **Optionen:** A: wie das Original, 10-ms-Block; B: 10 ms, eine Botschaft alle 2 ms reihum; C: 30 ms behalten.
 - **Entscheidung:** A. `ecuTask` läuft alle 10 ms (`params::can.ecu_period_ms`), rechnet die Kombi-Werte und sendet die 5 Botschaften in der Reihenfolge des Originals. Die Verbrauchssimulation rechnet zeitbasiert (0,5 ml je 30 ms wie bisher). DBC: `GenMsgCycleTime` 10 ms.
 - **Konsequenzen:** CAN1-Last durch die VCU etwa 500 statt 167 Frames/s. Prüfstand 2026-11-14: Median 10,00 ms je ID auf CAN0/CAN2/CAN3 (min 7,7 ms, max 12,3 ms), ECU-Zyklus max. 2,8 ms, keine Sendefehler, Testmuster ohne Verlust. Im Fahrzeug nicht geprüft.
+
+## VCU-DEC-021 – Bedientaster an DIN5–8/DOUT1–2, Stecker-Override in 0x43A
+- **Status:** accepted (Nutzer 2026-12-16)
+- **Betroffene Requirements:** VCU-REQ-008, -021, -024
+- **Kontext:** Zwei Porsche-Heckscheibentaster sollen Heizung und Stecker-Override schalten. Ihre Kontakte liefern +12 V (gemeinsamer Pin 4 = Verbraucherabschaltung), die Kontroll-LED leuchtet, wenn Pin 5 nach Masse geht. Laut VCU-Schaltplan (`documentation/hardware/`) reagieren DIN1–4 auf Masse, DIN5–8 auf +12 V; DOUT1–6 schalten nach Masse (FR120N). DOUT1/2 trugen die Lüfterrelais, DOUT4/5 teilen sich GPIO37/39 mit dem EEPROM.
+- **Optionen:** A: LEDs auf DOUT3/6, Lüfter bleiben (DOUT3 = GPIO48 = Status-LED); B: LEDs auf DOUT1/2, Lüfter woanders; Override: Bit 1 in 0x43A oder eigene Botschaft.
+- **Entscheidung:** B. Eingänge DIN5–8 (GPIO42/41/40/38): Taster 1 EIN/AUS, Taster 2 EIN/AUS. LEDs auf DOUT1 (GPIO21) und DOUT2 (GPIO47). Die Lüfterausgänge sind vorerst nicht zugewiesen; die RGB-Status-LED an GPIO48 bleibt, DOUT3 bleibt deshalb ungenutzt. Der Stecker-Override wird als Bit 1 von 0x43A Byte 0 gesendet (Zähler/CRC unverändert); Vorschlag an das übergeordnete Projekt, bis dahin ignoriert der Zombie-Slave das Bit.
+- **Konsequenzen:** Lüfter sind bis zur Festlegung neuer Ausgänge ohne Ansteuerung (Relais an DOUT1/2 abklemmen). Änderung einer gesendeten Botschaft auf CAN0: mit GVRET-Mitschnitt prüfen. DIN1–4 bleiben frei.
+

@@ -14,6 +14,7 @@
     battery: "battery",
     charging: "charger",
     heater: "zombie",
+    panel: "zombie",
     ecu: "emulation",
     ecu_override: "emulation",
     fan: "emulation",

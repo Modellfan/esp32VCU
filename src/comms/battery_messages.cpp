@@ -1,4 +1,5 @@
 #include "battery_messages.h"
+#include "panel_controls.h"
 
 #include "can_utils.h"
 
@@ -132,7 +133,9 @@ void encodeHeaterControl(CANMessage &frame) {
     for (uint8_t i = 0; i < 8; i++) {
         frame.data[i] = 0;
     }
-    frame.data[0] = params::heater.heater_request ? 0x01U : 0x00U;
+    // Bit 0 heater request, bit 1 charge plug override (VCU-DEC-021, proposal to the Zombie-Slave).
+    frame.data[0] = (uint8_t)((params::heater.heater_request ? 0x01U : 0x00U) |
+                              (params::panel.charge_plug_override ? 0x02U : 0x00U));
     frame.data[6] = gHeaterCounter;
     frame.data[7] = stm32Crc8(frame.data);
     gHeaterCounter = (uint8_t)((gHeaterCounter + 1U) & 0x0FU);
