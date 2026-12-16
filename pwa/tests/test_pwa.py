@@ -657,6 +657,27 @@ def test_value_tap_opens_graph(page, server, api):
     assert not page.probe.errors
 
 
+def test_selected_direction_in_vehicle_view(page, server, api):
+    """Issue #34: the inverter in this car reports seldir -1 when driving forward; the engine
+    page shows that as Drive and +1 as Reverse (same rule as the needle calculation)."""
+    seldir = {"value": -1}
+
+    def set_seldir(route):
+        response = route.fetch()
+        body = response.json()
+        body["sdu_seldir"] = seldir["value"]
+        route.fulfill(response=response, json=body)
+
+    page.route(re.compile(r"/api/live"), set_seldir)
+    open_app(page, server)
+    goto_section(page, "vehicle")
+    row = page.locator(".pt-row:has-text('Selected direction')")
+    for raw, text in [(-1, "Drive"), (0, "Neutral"), (1, "Reverse")]:
+        seldir["value"] = raw
+        page.wait_for_timeout(1500)
+        assert text in row.inner_text(), (raw, row.inner_text())
+
+
 def test_missing_values_show_dash(page, server, api):
     """VCU-REQ-013: values listed in "stale" show "--" with their unit, never the old number."""
     def add_stale(route):

@@ -522,6 +522,13 @@
       "0": "Neutral",
       "1": "Forward"
     },
+    // Vehicle view of seldir: in this car the inverter reports -1 when driving forward
+    // (drive test 2026-12-12, logs 2026-11-19); same rule as needleFromPercent() in cluster_calc.cpp.
+    VEHICLE_DIRS: {
+      "-1": "Drive",
+      "0": "Neutral",
+      "1": "Reverse"
+    },
     ONOFF: {
       "0": "Off",
       "1": "On",
@@ -2278,7 +2285,7 @@
           { label: "DC current", detail: "Bus current", control: porscheLiveNumber(["sdu_idc"], 1, "A") },
           { label: "Regen preset", detail: "Recovery level", control: porscheLiveNumber(["sdu_regenpreset"], 0, "%") },
           { label: "Pedal nominal", detail: "Pedal demand", control: porscheLiveNumber(["sdu_potnom"], 0, "%") },
-          { label: "Selected direction", detail: "Drive direction", control: porscheEnumValue("sdu_seldir", SDU_ENUMS.DIRS) },
+          { label: "Selected direction", detail: "Drive direction", control: porscheEnumValue("sdu_seldir", SDU_ENUMS.VEHICLE_DIRS) },
           { label: "Heatsink temp", detail: "Thermal state", control: porscheLiveNumber(["sdu_tmphs"], 0, "\u00B0C") },
           { label: "Motor temp", detail: "Thermal state", control: porscheLiveNumber(["sdu_tmpm"], 0, "\u00B0C") },
           { label: "Operating mode", detail: "Drive state", control: porscheEnumValue("sdu_opmode", SDU_ENUMS.OPMODES) },
