@@ -100,6 +100,10 @@
   });
 
   function toNumber(value) {
+    // null (firmware NaN, e.g. lat_g while the ABS initialises) and "" are no value, not 0.
+    if (value === null || value === undefined || value === "") {
+      return null;
+    }
     const parsed = Number(value);
     return Number.isFinite(parsed) ? parsed : null;
   }
@@ -567,13 +571,11 @@
             field("Vehicle Speed", fixedField("vehicle_speed_510", 1, "km/h")),
             field("Pedal Position 1", fixedField("pedal_position_1", 1, "%")),
             field("Pedal Position 2", fixedField("pedal_position_2", 1, "%")),
-            field("Throttle Position", fixedField("throttle_position_280", 1, "%")),
-            field("Brake Offset", fixedField("brake_normal_or_offset", 2, "%"))
+            field("Throttle Position", fixedField("throttle_position_280", 1, "%"))
           ],
           hero: [
             field("Speed", fixedField("vehicle_speed_510", 1, "km/h")),
-            field("Pedal", fixedField("pedal_position_1", 1, "%")),
-            field("Brake", fixedField("brake_normal_or_offset", 2, "%"))
+            field("Pedal", fixedField("pedal_position_1", 1, "%"))
           ]
         },
         {
@@ -600,14 +602,11 @@
           rows: [
             field("AP SSID", textField("ap_ssid", "eboxster")),
             field("Cluster Counter", intField("cluster_counter", "")),
-            field("ACC Receipt", boolField("receipt_for_acc_message", "YES", "NO")),
-            field("Tempomat Button", boolField("tempomat_button", "PRESSED", "IDLE")),
-            field("Driver Braking", boolField("driver_braking", "YES", "NO"))
+            field("Tempomat Button", boolField("tempomat_button", "PRESSED", "IDLE"))
           ],
           hero: [
             field("SSID", textField("ap_ssid", "eboxster")),
-            field("Counter", intField("cluster_counter", "")),
-            field("ACC", boolField("receipt_for_acc_message", "YES", "NO"))
+            field("Counter", intField("cluster_counter", ""))
           ]
         }
       ]
@@ -696,13 +695,11 @@
             field("SDU Uptime", intField("sdu_uptime", "10ms")),
             field("Cluster Counter", intField("cluster_counter", "")),
             field("Vehicle Speed", fixedField("vehicle_speed_510", 1, "km/h")),
-            field("Reference Speed", fixedField("vref_kmh", 1, "km/h")),
-            field("Acceleration", fixedField("acceleration", 3, "g"))
+            field("Reference Speed", fixedField("vref_kmh", 1, "km/h"))
           ],
           hero: [
             field("Uptime", intField("sdu_uptime", "10ms")),
-            field("Speed", fixedField("vehicle_speed_510", 1, "km/h")),
-            field("Accel", fixedField("acceleration", 3, "g"))
+            field("Speed", fixedField("vehicle_speed_510", 1, "km/h"))
           ]
         },
         {
@@ -901,12 +898,10 @@
           rows: [
             field("Vehicle Speed 510", fixedField("vehicle_speed_510", 1, "km/h")),
             field("Reference Speed", fixedField("vref_kmh", 1, "km/h")),
-            field("Acceleration", fixedField("acceleration", 3, "g")),
             field("Gear Position", customField(function (live) { return formatPrndValue(live.prnd_pos); })),
             field("Pedal Position 1", fixedField("pedal_position_1", 1, "%")),
             field("Pedal Position 2", fixedField("pedal_position_2", 1, "%")),
-            field("Throttle Position", fixedField("throttle_position_280", 1, "%")),
-            field("Brake Offset", fixedField("brake_normal_or_offset", 2, "%"))
+            field("Throttle Position", fixedField("throttle_position_280", 1, "%"))
           ],
           tileBoard: {
             columns: 4,
@@ -914,7 +909,6 @@
           },
           hero: [
             field("Vehicle Speed", fixedField("vehicle_speed_510", 1, "km/h")),
-            field("Acceleration", fixedField("acceleration", 3, "g")),
             field("PRND", customField(function (live) { return formatPrndValue(live.prnd_pos); }))
           ]
         },
@@ -953,15 +947,11 @@
             field("FDR Intervention", boolField("fdr", "ACTIVE", "OFF")),
             field("ASR Control Mode", intField("asr_mode", "")),
             field("TCS Slow", fixedField("tcs_slow_pct", 2, "%")),
-            field("TCS Fast", fixedField("tcs_fast_pct", 2, "%")),
-            field("MSR Torque Inverse", fixedField("msr_inv_pct", 2, "%")),
-            field("Intervention Torque", fixedField("itq_pct", 2, "%")),
-            field("Yaw Rate", fixedField("yaw_rate", 4, "deg/s"))
+            field("TCS Fast", fixedField("tcs_fast_pct", 2, "%"))
           ],
           hero: [
             field("TCS", boolField("tcs", "ACTIVE", "OFF")),
-            field("FDR", boolField("fdr", "ACTIVE", "OFF")),
-            field("Yaw Rate", fixedField("yaw_rate", 4, "deg/s"))
+            field("FDR", boolField("fdr", "ACTIVE", "OFF"))
           ]
         },
         {
@@ -2362,6 +2352,7 @@
         porscheRows(withEngineeringSignals("vehicle", [
           { label: "Vehicle speed", detail: "Wheel speed", control: porscheLiveNumber(["vehicle_speed_510"], 1, "km/h") },
           { label: "Steering angle", detail: "Wheel angle", control: porscheLiveNumber(["lenkwinkel_rb"], 1, "deg") },
+          { label: "Lateral acceleration", detail: "PSM sensor, + = left", control: porscheLiveNumber(["lat_g"], 2, "g") },
           { label: "Outside temperature", detail: "Ambient air", control: porscheLiveNumber(["ambient_c"], 1, "\u00B0C") },
           // Issue #35 (drive test 2026-12-12): normal view = outside temperature plus driving data.
           { label: "Brake light switch", detail: "Brake pedal", control: porscheLiveBool(["brake_sw"], "On", "Off", "--"), engineeringOnly: true },
@@ -4519,6 +4510,7 @@
       return [
         "vehicle_speed_510",
         "lenkwinkel_rb",
+        "lat_g",
         "brake_sw",
         "handbrake",
         "psm_button_lamp",

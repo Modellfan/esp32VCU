@@ -128,11 +128,9 @@ Die VCU ersetzt das Motorsteuergerät; Werte sind Ausgaben ans Kombi. Setzbar ü
 | `msr` | MSR | bool | RX | – | Uhr, Fzg/Fzg |  | Regeleingriff ABS/ASR/MSR/EDS/PSM |
 | `abd` | EDS | bool | RX | – | Uhr, Fzg/Fzg |  | Regeleingriff ABS/ASR/MSR/EDS/PSM |
 | `fdr` | PSM | bool | RX | – | Uhr, Fzg/Fzg |  | Regeleingriff ABS/ASR/MSR/EDS/PSM |
-| `asr_mode` | ASR-Modus, Eingriffsmomente (**`itq_pct` ist ein Zähler**, [986 #1](porsche_986_messages.md#offene-punkte)) | –/% | RX | – | – |  |  |
-| `tcs_slow_pct` | ASR-Modus, Eingriffsmomente (**`itq_pct` ist ein Zähler**, [986 #1](porsche_986_messages.md#offene-punkte)) | –/% | RX | – | – |  |  |
-| `tcs_fast_pct` | ASR-Modus, Eingriffsmomente (**`itq_pct` ist ein Zähler**, [986 #1](porsche_986_messages.md#offene-punkte)) | –/% | RX | – | – |  |  |
-| `msr_inv_pct` | ASR-Modus, Eingriffsmomente (**`itq_pct` ist ein Zähler**, [986 #1](porsche_986_messages.md#offene-punkte)) | –/% | RX | – | – |  |  |
-| `itq_pct` | ASR-Modus, Eingriffsmomente (**`itq_pct` ist ein Zähler**, [986 #1](porsche_986_messages.md#offene-punkte)) | –/% | RX | – | – |  |  |
+| `asr_mode` | ASR-Modus, ASR-Momentanforderung Byte 4/5 (eBoxster#64) | –/% | RX | – | – |  |  |
+| `tcs_slow_pct` | ASR-Modus, ASR-Momentanforderung Byte 4/5 (eBoxster#64) | –/% | RX | – | – |  |  |
+| `tcs_fast_pct` | ASR-Modus, ASR-Momentanforderung Byte 4/5 (eBoxster#64) | –/% | RX | – | – |  |  |
 | `abs_lamp` | Warnlampen | bool | RX | [E]Cluster/Inputs (`fdr_lamp`, `psm_button_lamp`) | Home (Warnsymbol) | ✓ |  |
 | `brake_lamp` | Warnlampen | bool | RX | [E]Cluster/Inputs (`fdr_lamp`, `psm_button_lamp`) | Home (Warnsymbol) | ✓ |  |
 | `fdr_lamp` | Warnlampen | bool | RX | [E]Cluster/Inputs (`fdr_lamp`, `psm_button_lamp`) | Home (Warnsymbol) | ✓ |  |
@@ -141,12 +139,8 @@ Die VCU ersetzt das Motorsteuergerät; Werte sind Ausgaben ans Kombi. Setzbar ü
 | `brake_sw` | Bremslichtschalter | bool | RX | – | – |  |  |
 | `brake_sw_inv` | Bremslichtschalter | bool | RX | – | – |  |  |
 | `handbrake` | Handbremse | bool | RX | – | Home (Hinweis) | ✓ |  |
-| `lat_g` | Querbeschleunigung | g | RX | – | Uhr |  |  |
-| `br1_counter` | Zähler und Statusbits Bremse_1 | – | RX | [E]Cluster/Inputs (`rough_road_suppression`) | – |  |  |
-| `br1_asr_esp` | Zähler und Statusbits Bremse_1 | – | RX | [E]Cluster/Inputs (`rough_road_suppression`) | – |  |  |
-| `br1_espasr_passive` | Zähler und Statusbits Bremse_1 | – | RX | [E]Cluster/Inputs (`rough_road_suppression`) | – |  |  |
-| `br1_sta_esp` | Zähler und Statusbits Bremse_1 | – | RX | [E]Cluster/Inputs (`rough_road_suppression`) | – |  |  |
-| `br1_ersatz_kmh` | Zähler und Statusbits Bremse_1 | – | RX | [E]Cluster/Inputs (`rough_road_suppression`) | – |  |  |
+| `lat_g` | Querbeschleunigung 0x1A0 Byte 7 (Rohwert · 0,1 − 12,8 m/s², in g, + = links; `null` bei Rohwert 0 während der ABS-Initialisierung) | g | RX | Fzg/Fzg | Fzg/Fzg |  | seit #12; Skalierung offen (986 #1) |
+| `br1_counter` | Botschaftszähler 0x1A0 Byte 6 (8 bit) | – | RX | [E]Fzg | – |  | seit #12; `itq_pct`, `msr_inv_pct`, `br1_asr_esp`, `br1_espasr_passive`, `br1_sta_esp`, `br1_ersatz_kmh` entfallen |
 | `rough_road_suppression` | Zähler und Statusbits Bremse_1 | – | RX | [E]Cluster/Inputs (`rough_road_suppression`) | – |  |  |
 | `rough_road_suppression_status` | Zähler und Statusbits Bremse_1 | – | RX | [E]Cluster/Inputs (`rough_road_suppression`) | – |  |  |
 

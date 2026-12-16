@@ -39,8 +39,6 @@ MOCK_LIVE = {
     "asr_mode": 1,
     "tcs_slow_pct": 0.0,
     "tcs_fast_pct": 0.0,
-    "msr_inv_pct": 0.0,
-    "itq_pct": 62.5,
     "wheel_pulses_vl": 0,
     "wheel_pulses_vr": 0,
     "wheel_pulses_hl": 0,
@@ -319,8 +317,6 @@ def update_dynamic_mock_state() -> None:
             "br1_counter": 12 + (tick % 20),
             "tcs_slow_pct": round(max(0.0, 7.5 * -fast), 2),
             "tcs_fast_pct": round(max(0.0, 10.5 * -medium), 2),
-            "msr_inv_pct": round(max(0.0, 4.8 * fast), 2),
-            "itq_pct": round(clamp(58.0 + 14.0 * medium + 4.0 * fast, 0.0, 100.0), 2),
             # 0x4A1: ~41.8 mm per pulse, 11-bit counters, frame every 100 ms
             "wheel_pulses_vl": int(tick * vehicle_speed / 3.6 * 0.1 / 0.0418) % 2048,
             "wheel_pulses_vr": int(tick * vehicle_speed / 3.6 * 0.1 / 0.0418) % 2048,

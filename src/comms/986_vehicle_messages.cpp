@@ -1,6 +1,8 @@
 #include "986_vehicle_messages.h"
 #include "can_utils.h"
 
+static const float G_MS2 = 9.80665f;  // m/s2 per g
+
 namespace params {
 VehicleSignals vehicle;
 }
@@ -71,16 +73,10 @@ bool decode986Vehicle0x1A0(const CANMessage &frame) {
     params::vehicle.psm_button_lamp = readBitsLE(frame.data, 16, 1) != 0;
     params::vehicle.vehicle_reference_speed = readBitsLE(frame.data, 17, 15) * 0.01f;
     params::vehicle.tcs_intervention_slow = readBitsLE(frame.data, 32, 8) * 0.39f;
-    const uint8_t rawByte40 = (uint8_t)readBitsLE(frame.data, 40, 8);
-    params::vehicle.tcs_intervention_fast = rawByte40 * 0.39f;
-    params::vehicle.msr_torque_inverse = rawByte40 * -0.39f + 99.45f;
-    params::vehicle.intervention_torque = readBitsLE(frame.data, 48, 8) * 0.39f;
-    params::vehicle.lateral_acceleration = 0.0f;
-    params::vehicle.br1_counter = (uint8_t)readBitsLE(frame.data, 56, 4);
-    params::vehicle.br1_asr_esp = readBitsLE(frame.data, 60, 1) != 0;
-    params::vehicle.br1_espasr_passive = readBitsLE(frame.data, 61, 1) != 0;
-    params::vehicle.br1_sta_esp = readBitsLE(frame.data, 62, 1) != 0;
-    params::vehicle.br1_ersatz_kmh = readBitsLE(frame.data, 63, 1) != 0;
+    params::vehicle.tcs_intervention_fast = readBitsLE(frame.data, 40, 8) * 0.39f;
+    params::vehicle.br1_counter = (uint8_t)readBitsLE(frame.data, 48, 8);
+    const uint8_t rawLat = (uint8_t)readBitsLE(frame.data, 56, 8);
+    params::vehicle.lateral_acceleration = rawLat == 0U ? NAN : (rawLat * 0.1f - 12.8f) / G_MS2;
     return true;
 }
 
@@ -94,8 +90,8 @@ void encode986Vehicle0x1A0(CANMessage &frame) {
     const uint16_t rawVRef = (uint16_t)(clampU16((int32_t)(params::vehicle.vehicle_reference_speed / 0.01f + 0.5f)) & 0x7FFFU);
     const uint8_t rawTcsSlow = clampU8((int32_t)(params::vehicle.tcs_intervention_slow / 0.39f + 0.5f));
     const uint8_t rawTcsFast = clampU8((int32_t)(params::vehicle.tcs_intervention_fast / 0.39f + 0.5f));
-    const uint8_t rawMsrInv = clampU8((int32_t)((99.45f - params::vehicle.msr_torque_inverse) / 0.39f + 0.5f));
-    const uint8_t rawMsrTorque = clampU8((int32_t)(params::vehicle.intervention_torque / 0.39f + 0.5f));
+    const float lat = params::vehicle.lateral_acceleration;
+    const uint8_t rawLat = isfinite(lat) ? clampU8((int32_t)lroundf((lat * G_MS2 + 12.8f) / 0.1f)) : (uint8_t)0U;
 
     writeBitsLE(frame.data, 0, 1, params::vehicle.tcs_intervention ? 1U : 0U);
     writeBitsLE(frame.data, 1, 1, params::vehicle.msr_request ? 1U : 0U);
@@ -115,13 +111,9 @@ void encode986Vehicle0x1A0(CANMessage &frame) {
     writeBitsLE(frame.data, 16, 1, params::vehicle.psm_button_lamp ? 1U : 0U);
     writeBitsLE(frame.data, 17, 15, rawVRef);
     writeBitsLE(frame.data, 32, 8, rawTcsSlow);
-    writeBitsLE(frame.data, 40, 8, params::vehicle.msr_request ? rawMsrInv : rawTcsFast);
-    writeBitsLE(frame.data, 48, 8, rawMsrTorque);
-    writeBitsLE(frame.data, 56, 4, params::vehicle.br1_counter & 0x0FU);
-    writeBitsLE(frame.data, 60, 1, params::vehicle.br1_asr_esp ? 1U : 0U);
-    writeBitsLE(frame.data, 61, 1, params::vehicle.br1_espasr_passive ? 1U : 0U);
-    writeBitsLE(frame.data, 62, 1, params::vehicle.br1_sta_esp ? 1U : 0U);
-    writeBitsLE(frame.data, 63, 1, params::vehicle.br1_ersatz_kmh ? 1U : 0U);
+    writeBitsLE(frame.data, 40, 8, rawTcsFast);
+    writeBitsLE(frame.data, 48, 8, params::vehicle.br1_counter);
+    writeBitsLE(frame.data, 56, 8, rawLat);
 }
 
 bool decode986Vehicle0x520(const CANMessage &frame) {

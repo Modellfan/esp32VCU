@@ -688,7 +688,7 @@ def test_vehicle_tab_shows_driving_data_only(page, server, api):
     page.click(".tab:has-text('Vehicle')")
     page.wait_for_timeout(800)
     text = page.locator(".pt-list").inner_text()
-    for label in ["Vehicle speed", "Steering angle", "Outside temperature"]:
+    for label in ["Vehicle speed", "Steering angle", "Lateral acceleration", "Outside temperature"]:
         assert label in text, label
     for label in hidden:
         assert label not in text, label
@@ -699,6 +699,27 @@ def test_vehicle_tab_shows_driving_data_only(page, server, api):
     text = page.locator(".pt-list").inner_text()
     for label in hidden:
         assert label in text, label
+
+
+def test_lateral_acceleration_dash_while_abs_initialises(page, server, api):
+    """Issue #12: lat_g from 0x1A0 byte 7 in g; the firmware sends null while the ABS
+    initialises (raw 0), the row then shows "--"."""
+    lat = {"value": 0.25}
+
+    def set_lat(route):
+        response = route.fetch()
+        body = response.json()
+        body["lat_g"] = lat["value"]
+        route.fulfill(response=response, json=body)
+
+    page.route(re.compile(r"/api/live"), set_lat)
+    open_app(page, server)
+    goto_section(page, "vehicle")
+    page.click(".tab:has-text('Vehicle')")
+    cell = "() => document.querySelector(\"[data-chart-key='lat_g']\").textContent"
+    assert wait_until(lambda: page.evaluate(cell) == "0.25g", 5), page.evaluate(cell)
+    lat["value"] = None
+    assert wait_until(lambda: page.evaluate(cell) == "--g", 5), page.evaluate(cell)
 
 
 def test_missing_values_show_dash(page, server, api):

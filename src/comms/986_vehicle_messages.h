@@ -35,14 +35,10 @@ struct VehicleSignals {
     float vehicle_reference_speed = 0.0f;
     float tcs_intervention_slow = 0.0f;
     float tcs_intervention_fast = 0.0f;
-    float msr_torque_inverse = 0.0f;
-    float intervention_torque = 0.0f;
+    uint8_t br1_counter = 0;              // byte 6: 8-bit message counter (DBC BR1_Zaehler)
+    // byte 7 (DBC BR1_Querbeschl, issue #12): raw*0.1-12.8 m/s2 shown in g, + = left turn;
+    // NAN while the ABS initialises (raw 0 for ~0.4 s after ignition on).
     float lateral_acceleration = 0.0f;
-    uint8_t br1_counter = 0;
-    bool br1_asr_esp = false;
-    bool br1_espasr_passive = false;
-    bool br1_sta_esp = false;
-    bool br1_ersatz_kmh = false;
 
     float ambient_temperature = 0.0f;
     float oil_pressure = 0.0f;
