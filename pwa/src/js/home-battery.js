@@ -1,6 +1,5 @@
 (function () {
   const STYLE_ID = "touch-home-battery-style";
-  const DEFAULT_LEVEL = 28;
   const DEFAULT_RANGE_UNIT = "km";
   const DEFAULT_POWER_UNIT = "kW";
 
@@ -13,7 +12,7 @@
     '  </div>',
     '  <div class="home-battery-center">',
     '    <div class="home-battery-metric home-battery-metric-left">',
-    '      <span class="home-battery-value" id="homeBatteryPercentValue">28</span>',
+    '      <span class="home-battery-value" id="homeBatteryPercentValue">--</span>',
     '      <span class="home-battery-unit">%</span>',
     '    </div>',
     '    <div class="home-battery-wrap">',
@@ -23,10 +22,10 @@
     '        </div>',
     '        <div class="home-battery-grid"></div>',
     '      </div>',
-    '      <div class="home-battery-power" id="homeBatteryPowerValue">193 kW</div>',
+    '      <div class="home-battery-power" id="homeBatteryPowerValue">-- kW</div>',
     '    </div>',
     '    <div class="home-battery-metric home-battery-metric-right">',
-    '      <span class="home-battery-value" id="homeBatteryRangeValue">85</span>',
+    '      <span class="home-battery-value" id="homeBatteryRangeValue">--</span>',
     '      <span class="home-battery-unit" id="homeBatteryRangeUnit">km</span>',
     '    </div>',
     '  </div>',
@@ -35,7 +34,7 @@
 
   const styles = [
     ":root {",
-    "  --home-battery-level: 28;",
+    "  --home-battery-level: 0;",
     "  --home-battery-flow-speed: 6.8s;",
     "  --home-battery-grid: rgba(255, 255, 255, 0.14);",
     "  --home-battery-value: #f3f5f8;",
@@ -283,14 +282,6 @@
     return Math.max(min, Math.min(max, number));
   }
 
-  function estimateRange(level) {
-    return Math.round(level * 3.05);
-  }
-
-  function estimatePower(level) {
-    return Math.round(120 + (level / 100) * 260);
-  }
-
   function formatClientTime(date) {
     return new Intl.DateTimeFormat("de-DE", {
       hour: "2-digit",
@@ -341,12 +332,14 @@
       }
     }
 
+    // Issue #26 / review U-01: missing values show "--" (formerly estimated from 28 %).
     function update(config) {
       const options = config || {};
-      const level = clamp(options.level == null ? DEFAULT_LEVEL : options.level, 0, 100);
-      const resolvedRange = options.rangeValue == null ? estimateRange(level) : Math.round(Number(options.rangeValue) || 0);
+      const known = options.level != null && Number.isFinite(Number(options.level));
+      const level = known ? clamp(options.level, 0, 100) : 0;
+      const resolvedRange = options.rangeValue == null ? "--" : String(Math.round(Number(options.rangeValue) || 0));
       const resolvedRangeUnit = options.rangeUnit || DEFAULT_RANGE_UNIT;
-      const resolvedPower = options.powerValue == null ? estimatePower(level) : Math.round(Number(options.powerValue) || 0);
+      const resolvedPower = options.powerValue == null ? "--" : String(Math.round(Number(options.powerValue) || 0));
       const resolvedPowerUnit = options.powerUnit || DEFAULT_POWER_UNIT;
 
       document.documentElement.style.setProperty("--home-battery-level", String(level));
@@ -356,7 +349,7 @@
       );
 
       if (percentValue) {
-        percentValue.textContent = String(Math.round(level));
+        percentValue.textContent = known ? String(Math.round(level)) : "--";
       }
       if (rangeValue) {
         rangeValue.textContent = String(resolvedRange);
@@ -372,7 +365,7 @@
 
     const clockHandle = window.setInterval(updateClock, 1000);
     updateClock();
-    update({ level: DEFAULT_LEVEL });
+    update({});
 
     return {
       destroy: function () {
@@ -385,8 +378,6 @@
 
   window.TouchHomeBattery = {
     clamp: clamp,
-    estimatePower: estimatePower,
-    estimateRange: estimateRange,
     mount: mount
   };
 })();

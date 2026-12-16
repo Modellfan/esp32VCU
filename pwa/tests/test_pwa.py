@@ -847,3 +847,66 @@ def test_car_pictures_front_lit_and_rear(page, server, api):
     assert page.evaluate(rear + ".getAttribute('src')").startswith("i/rear.webp")
     assert page.evaluate(rear + ".naturalWidth") > 0
     assert not page.probe.errors
+
+
+def test_clock_long_press_does_not_select_text(page, server, api):
+    """Issue #37: the clock is the engineering access (long press); Android Chrome must neither
+    select the time nor open a context menu. The field itself stays unchanged."""
+    open_app(page, server)
+    style = page.evaluate("() => { const s = getComputedStyle(document.getElementById('topbarTime'));"
+                          " return [s.userSelect || s.webkitUserSelect, s.touchAction]; }")
+    assert style == ["none", "none"], style
+    prevented = page.evaluate("""() => {
+        const el = document.getElementById('topbarTime');
+        const menu = new MouseEvent('contextmenu', {bubbles: true, cancelable: true});
+        const select = new Event('selectstart', {bubbles: true, cancelable: true});
+        el.dispatchEvent(menu); el.dispatchEvent(select);
+        return [menu.defaultPrevented, select.defaultPrevented];
+    }""")
+    assert prevented == [True, True]
+    assert not page.probe.errors
+
+
+def test_battery_cell_rows_open_min_chart(page, server, api):
+    """Issue #36: tapping cell voltage / cell temperature on Vehicle > Battery opens the live chart
+    of the min value (no own average)."""
+    open_app(page, server)
+    goto_section(page, "vehicle")
+    page.click(".tab[data-tab-index='1']")
+    page.wait_for_timeout(800)
+    for label, key in [("Cell voltage", "battery_cell_v_min"), ("Cell temperature", "battery_cell_t_min_c")]:
+        page.click(f".pt-row:has(.pt-row-copy strong:text-is('{label}'))")
+        page.wait_for_selector("#metricChartCanvas", timeout=3000)
+        assert page.evaluate("() => document.querySelector('[data-chart-close]') !== null")
+        page.click("[data-chart-close]")
+        page.wait_for_timeout(300)
+        assert page.evaluate("() => !document.getElementById('metricChartCanvas')")
+        assert page.evaluate(f"() => !!document.querySelector(\"[data-chart-key='{key}']\")")
+    assert not page.probe.errors
+
+
+def test_home_shows_dash_without_battery_data(page, server, api):
+    """Issue #26 / review U-01: without data the home page shows "--", no invented values
+    (formerly SoC 28 %, 85 km, 193 kW); with data the firmware fields are used."""
+    values = {"battery_soc_pct": None, "battery_pack_power_kw": None, "sdu_udc": None, "sdu_idc": None,
+              "battery_charging_active": False, "battery_charge_power_w": 0}
+
+    def set_values(route):
+        response = route.fetch()
+        body = response.json()
+        body.update(values)
+        route.fulfill(response=response, json=body)
+
+    page.route(re.compile(r"/api/live"), set_values)
+    open_app(page, server)
+    page.wait_for_timeout(1500)
+    text = lambda key: page.evaluate(f"() => document.getElementById('{key}').textContent.trim()")
+    assert text("homeBatteryPercentValue") == "--"
+    assert text("homeBatteryRangeValue") == "--"
+    assert text("homeBatteryPowerValue").startswith("--")
+    values.update({"battery_soc_pct": 64.4, "battery_pack_power_kw": 12.3})
+    page.wait_for_timeout(1500)
+    assert text("homeBatteryPercentValue") == "64"
+    assert text("homeBatteryRangeValue") == "196"
+    assert text("homeBatteryPowerValue").startswith("12")
+    assert not page.probe.errors

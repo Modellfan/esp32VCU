@@ -10,6 +10,8 @@ data_spiffs/assets/*
 !data_spiffs/assets/.gitkeep
 # Porsche wordmark for the start screen (copied from the my Porsche app, kept out of git there too)
 pwa/src/i/wordmark.webp
+# Original renderings (full size, Porsche crest/lettering); the app uses crops in pwa/src/i/
+pwa/assets-src/renderings/
 
 # PWA build output and test artefacts
 pwa/dist/

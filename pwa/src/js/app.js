@@ -124,7 +124,12 @@
     bootState.windowLoaded = true;
   });
 
+  // null/""/missing are no value (Number(null) would be 0: a missing value looked like 0,
+  // issue #26 / review U-02).
   function toNumber(value) {
+    if (value === null || value === undefined || value === "") {
+      return null;
+    }
     const parsed = Number(value);
     return Number.isFinite(parsed) ? parsed : null;
   }
@@ -174,58 +179,27 @@
     return null;
   }
 
+  // Issue #26 / review U-01: only the field names the firmware sends, "--" instead of invented
+  // values (formerly SoC 28 %, 85 km, 193 kW without a data source).
   function resolveBatteryLevel(live) {
-    return firstNumericField(live, [
-      "battery_soc_pct",
-      "battery_level",
-      "battery_percent",
-      "battery_soc",
-      "battery_soc_pct",
-      "soc",
-      "hv_soc",
-      "state_of_charge"
-    ]);
+    return firstNumericField(live, ["battery_soc_pct"]);
   }
 
+  // No range on the bus: estimate from the SoC (open: range calculation in the VCU, README).
   function resolveBatteryRangeKm(live, batteryLevel) {
-    const rangeKm = firstNumericField(live, [
-      "range_km",
-      "estimated_range_km",
-      "battery_range_km"
-    ]);
-    if (rangeKm !== null) {
-      return rangeKm;
-    }
-    const rangeMi = firstNumericField(live, [
-      "range_mi",
-      "estimated_range_mi",
-      "battery_range_mi"
-    ]);
-    if (rangeMi !== null) {
-      return rangeMi * 1.60934;
-    }
-    const resolvedLevel = batteryLevel === null || batteryLevel === undefined ? resolveBatteryLevel(live) : batteryLevel;
-    return resolvedLevel === null ? 85 : resolvedLevel * 3.05;
+    const level = batteryLevel === null || batteryLevel === undefined ? resolveBatteryLevel(live) : batteryLevel;
+    return level === null ? null : level * 3.05;
   }
 
-  function resolveBatteryPowerKw(live, batteryLevel) {
-    const powerKw = firstNumericField(live, [
-      "battery_pack_power_kw",
-      "charge_power_kw",
-      "battery_power_kw",
-      "battery_pack_power_kw",
-      "hv_power_kw"
-    ]);
+  // BMS pack power; without it the inverter's DC power (SDU U x I).
+  function resolveBatteryPowerKw(live) {
+    const powerKw = firstNumericField(live, ["battery_pack_power_kw"]);
     if (powerKw !== null) {
       return powerKw;
     }
     const voltage = firstNumericField(live, ["sdu_udc"]);
     const current = firstNumericField(live, ["sdu_idc"]);
-    if (voltage !== null && current !== null) {
-      return (voltage * current) / 1000;
-    }
-    const resolvedLevel = batteryLevel === null || batteryLevel === undefined ? resolveBatteryLevel(live) : batteryLevel;
-    return resolvedLevel === null ? 193 : 120 + (resolvedLevel / 100) * 260;
+    return voltage !== null && current !== null ? (voltage * current) / 1000 : null;
   }
 
   function firstBooleanField(live, keys) {
@@ -274,8 +248,10 @@
       return null;
     }
 
-    const currentLevel = batteryLevel === null || batteryLevel === undefined ? resolveBatteryLevel(live) : batteryLevel;
-    const resolvedLevel = currentLevel === null ? 28 : currentLevel;
+    const resolvedLevel = batteryLevel === null || batteryLevel === undefined ? resolveBatteryLevel(live) : batteryLevel;
+    if (resolvedLevel === null) {
+      return null;
+    }
     const targetCharge = state.batteryControls.targetChargePct;
     if (targetCharge <= resolvedLevel) {
       return Date.now();
@@ -301,13 +277,13 @@
   function batteryLevelField() {
     const render = customField(function (live) {
       const value = resolveBatteryLevel(live);
-      return formatInteger(value === null ? 28 : value, "%");
+      return formatInteger(value, "%");
     });
     render.chartKey = "battery_level_pct";
     render.chartUnit = "%";
     render.chartValue = function (live) {
       const value = resolveBatteryLevel(live || {});
-      return value === null ? 28 : Number(value);
+      return value === null ? NaN : Number(value);
     };
     return render;
   }
@@ -321,7 +297,8 @@
     render.chartUnit = "km";
     render.chartValue = function (live) {
       const level = resolveBatteryLevel(live || {});
-      return Number(resolveBatteryRangeKm(live || {}, level));
+      const range = resolveBatteryRangeKm(live || {}, level);
+      return range === null ? NaN : range;
     };
     return render;
   }
@@ -335,7 +312,8 @@
     render.chartUnit = "kW";
     render.chartValue = function (live) {
       const level = resolveBatteryLevel(live || {});
-      return Number(resolveBatteryPowerKw(live || {}, level));
+      const power = resolveBatteryPowerKw(live || {}, level);
+      return power === null ? NaN : power;
     };
     return render;
   }
@@ -728,23 +706,6 @@
             field("Uptime", intField("sdu_uptime", "10ms")),
             field("Speed", fixedField("vehicle_speed_510", 1, "km/h")),
             field("Accel", fixedField("acceleration", 3, "g"))
-          ]
-        },
-        {
-          label: "Lap",
-          title: "Stopwatch Lap",
-          subtitle: "Lap-style signal snapshot for drivetrain timing.",
-          rows: [
-            field("Motor Speed", intField("sdu_speed", "rpm")),
-            field("Cruise Speed", intField("sdu_cruisespeed", "rpm")),
-            field("Turns", intField("sdu_turns", "")),
-            field("Angle", fixedField("sdu_angle", 1, "deg")),
-            field("Frequency", fixedField("sdu_fstat", 2, "Hz"))
-          ],
-          hero: [
-            field("Speed", intField("sdu_speed", "rpm")),
-            field("Turns", intField("sdu_turns", "")),
-            field("Freq", fixedField("sdu_fstat", 2, "Hz"))
           ]
         },
         {
@@ -1177,12 +1138,14 @@
       rows: [],
       hero: []
     },
+    // Lap removed (issue #38: no function without GPS); the tab bar keeps four slots.
     {
-      label: "Lap",
-      title: "Stopwatch Lap",
-      subtitle: "Lap timing in Porsche-style layout.",
+      label: "",
+      title: "Stopwatch",
+      subtitle: "",
       rows: [],
-      hero: []
+      hero: [],
+      placeholder: true
     },
     {
       label: "",
@@ -1840,7 +1803,7 @@
     const chargePowerKw = resolveChargePowerKw(live);
     const powerKw = isCharging && chargePowerKw > 0.1 ? chargePowerKw : resolveBatteryPowerKw(live, batteryLevel);
     return {
-      level: batteryLevel === null ? 28 : batteryLevel,
+      level: batteryLevel,
       rangeValue: rangeKm,
       rangeUnit: "km",
       powerValue: powerKw
@@ -1982,7 +1945,8 @@
       source: "styleTest",
       chartValue: function (live) {
         const level = resolveBatteryLevel(live || {});
-        return Number(resolveBatteryPowerKw(live || {}, level));
+        const power = resolveBatteryPowerKw(live || {}, level);
+        return power === null ? NaN : power;
       },
       render: function (live) {
         const level = resolveBatteryLevel(live || {});
@@ -2226,15 +2190,16 @@
     return porscheValue(text, unit || "", keys[0]);
   }
 
-  // "35 - 42" from two live fields (min/max), e.g. cell temperatures.
+  // "35 - 42" from two live fields (min/max), e.g. cell temperatures. A tap charts the min value
+  // (issue #36: min or the BMS average, no own average; the bus carries no average).
   function porscheLiveRange(minKey, maxKey, digits, unit) {
     const live = state.live || {};
     const low = firstNumericField(live, [minKey]);
     const high = firstNumericField(live, [maxKey]);
     if (low === null || high === null) {
-      return porscheValue("--", unit);
+      return porscheValue("--", unit, minKey);
     }
-    return porscheValue(low.toFixed(digits) + " \u2013 " + high.toFixed(digits), unit);
+    return porscheValue(low.toFixed(digits) + " \u2013 " + high.toFixed(digits), unit, minKey);
   }
 
   // TeensyBMS BMS_ContactorState (ZombieSlave_teensybms_dcdc_mvcu.dbc, VAL_ 1052)
@@ -2367,7 +2332,7 @@
           { label: "Cell temperature", detail: "Min \u2013 max", control: porscheLiveRange("battery_cell_t_min_c", "battery_cell_t_max_c", 0, "\u00B0C") },
           { label: "Contactors", detail: "Contactor state", control: porscheContactorValue() },
           { label: "Battery charge", detail: "State level", control: porscheValue(level === null ? "--" : String(Math.round(level)), level === null ? "" : "%") },
-          { label: "Range", detail: "Estimated range", control: porscheLiveInteger(["battery_range_km"], "km", String(Math.round(resolveBatteryRangeKm(state.live || {}, level) || 0))) }
+          { label: "Range", detail: "Estimated range", control: porscheLiveInteger(["battery_range_km"], "km", level === null ? "--" : String(Math.round(resolveBatteryRangeKm(state.live || {}, level)))) }
         ])) +
       "</section>" +
       porscheReferencePhoto("i/battery.webp", "High-voltage battery reference") +
@@ -2941,27 +2906,10 @@
     "</div>";
   }
 
-  function porscheStopwatchLapMarkup() {
-    // No lap detection yet: rows without values (2026-11-16).
-    return "<div class=\"pt-layout pt-layout-drive pt-layout-stopwatch\">" +
-      "<section class=\"pt-list\">" +
-        porscheRows([
-          { label: "Current lap", detail: "Live timer", control: porscheStopwatchValue("--", "s") },
-          { label: "Last lap", detail: "Previous lap", control: porscheStopwatchValue("--", "s") },
-          { label: "Best lap", detail: "Fastest lap", control: porscheStopwatchValue("--", "s") },
-          { label: "Lap count", detail: "Session laps", control: porscheStopwatchValue("--", "") },
-          { label: "Delta", detail: "Lap delta", control: porscheStopwatchValue("--", "s") }
-        ]) +
-      "</section>" +
-      porscheTrackPhoto("lap") +
-    "</div>";
-  }
-
   // Photo beside the stopwatch lists, zoomed on the car (focus = car centre in the image, %).
   const STOPWATCH_PHOTOS = {
     track: { src: "i/track.webp", alt: "Boxster on the race track", focus: "59% 66%", zoom: 1.5 },
-    trip: { src: "i/mountain_front.webp", alt: "Boxster on a mountain pass", focus: "53% 68%", zoom: 1 },
-    lap: { src: "i/city_night.webp", alt: "Boxster in the city at night", focus: "64% 56%", zoom: 1 }
+    trip: { src: "i/mountain_front.webp", alt: "Boxster on a mountain pass", focus: "53% 68%", zoom: 1 }
   };
 
   function porscheTrackPhoto(which) {
@@ -2976,9 +2924,6 @@
     const tab = currentTab().label;
     if (tab === "Acceleration") {
       return porscheStopwatchAccelerationMarkup();
-    }
-    if (tab === "Lap") {
-      return porscheStopwatchLapMarkup();
     }
     return porscheStopwatchTripMarkup();
   }
@@ -4930,6 +4875,13 @@
       if (pointerId === event.pointerId) {
         clearGesture();
       }
+    });
+    // Issue #37: no text selection and no context menu on a long press (Android Chrome).
+    topbarTime.addEventListener("contextmenu", function (event) {
+      event.preventDefault();
+    });
+    topbarTime.addEventListener("selectstart", function (event) {
+      event.preventDefault();
     });
     topbarTime.addEventListener("click", function (event) {
       if (longPressFired) {
