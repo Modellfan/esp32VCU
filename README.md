@@ -57,7 +57,7 @@ Stand 2026-11-13, nach Priorität. Details in requirements/REQUIREMENTS.md, requ
 - **Fahrtrichtung:** vorwärts meldet der Umrichter `seldir` = −1 und `din_reverse` an; die Oberfläche zeigt Vorwärts als Rückwärts.
 - **Verbrauch:** Die Emulation (~60 L/h) erreicht nach ~20 min die 20-L-Grenze, danach steht 0x4E0 still (fahrt2, Kombi ~11 720 µl); zurück nur per Neustart. Nutzer 2026-11-22: Grenze bleibt; nach Beobachtung erneut entscheiden.
 - **Zombie-Slave:** 0x438 (Ladeleistung) und 0x439 (Heizung) fehlen in allen Logs, deshalb keine Heizungswerte; 0x43A der VCU erscheint nicht im GVRET-Mitschnitt. DC/DC-Werte erschienen im Auto erst nach einer Weile (Wackelkontakt?). Unbekannt auf CAN0: 0x500 alle 1,1 s, 0x620/0x7DE beim Start (vermutlich OpenInverter-Bootloader).
-- **Firmware an die neue DBC anpassen (wartet auf OK):** 0x4A1 Gierrate/Beschleunigung falsch dekodiert (sind Radimpulse), Querbeschleunigung 0x1A0 Byte 7, Kilometerstand 0x520, 0x510 Bit 14 (Geschwindigkeit ~−4100 km/h in der ersten Sekunde), Lenkwinkel vorzeichenbehaftet (heute Mitte −720, Anschlag ~1200). Gesendete 0x280/0x289/0x298 an das Original-DME angleichen (DBC #6, #14; nur mit Mitschnitt). ASR-Momentenanforderung (0x1A0 Byte 4/5, bis 34 %) wird ignoriert – Sicherheitsentscheidung offen.
+- **Firmware an die neue DBC anpassen (wartet auf OK):** [#11](https://github.com/Modellfan/esp32VCU/issues/11) 0x4A1 Radimpulse, [#12](https://github.com/Modellfan/esp32VCU/issues/12) Querbeschleunigung 0x1A0, [#13](https://github.com/Modellfan/esp32VCU/issues/13) Kilometerstand 0x520, [#14](https://github.com/Modellfan/esp32VCU/issues/14) 0x510 Bit 14 (−4100 km/h), [#15](https://github.com/Modellfan/esp32VCU/issues/15) Lenkwinkel vorzeichenbehaftet. Gesendete 0x280/0x289/0x298 an das Original-DME angleichen: [#7](https://github.com/Modellfan/esp32VCU/issues/7) (nur mit Mitschnitt). Offene 986-RE-Punkte: [#3](https://github.com/Modellfan/esp32VCU/issues/3)–[#6](https://github.com/Modellfan/esp32VCU/issues/6), [#8](https://github.com/Modellfan/esp32VCU/issues/8)–[#10](https://github.com/Modellfan/esp32VCU/issues/10). ASR-Momentenanforderung (0x1A0 Byte 4/5, bis 34 %) wird ignoriert – Sicherheitsentscheidung offen.
 - **Touch-UI:**
   - Stecker-Symbol blinkt im Stand (alte Ersatzregel Stillstand + SDU-Strom < −1 A); Korrektur 2fecdad seit 2026-12-16 auf der VCU (Prüfstand), im Auto prüfen.
   - Live-Werte nur 1 Hz (`createPoller` 1000 ms); auf den Fahrseiten 200–250 ms prüfen.
@@ -72,42 +72,12 @@ Stand 2026-11-13, nach Priorität. Details in requirements/REQUIREMENTS.md, requ
   - Engineering-Zugang trifft am Radio oft die Uhr: eigenes, größeres Antippfeld.
   - Nachtmodus: Lichtdimmer 0x520 über 80 dunkelt die ganze Oberfläche ab (Helligkeit 55 %; Nutzer 2026-12-12, Richtung „über 80 = Nacht“ bestätigt). Umgesetzt und getestet, seit 2026-12-16 auf der VCU; Schwelle und Helligkeit im Auto prüfen.
 
-**Fahrzeug**
-- **Erster Flash ins Fahrzeug:** Noch keine Anforderung ist `verified`, alles ist nur am Prüfstand geprüft. Es fehlt ein Ablauf für die Inbetriebnahme: Vorabprüfung, CAN-Mitschnitte, Rückweg auf den alten Stand.
-- **DME-Emulation im Auto belegen:** Nimmt das Kombi die von der VCU gesendeten Botschaften ohne Warnungen an?
-- **CAN-Empfang bei getrennten Bussen und realer Last nachmessen:**
-  - Der Frameverlust auf CAN2 am Prüfstand (alle Busse parallel, VCU sendet mit) ist mit VCU-DEC-019 behoben: am 2026-11-12 0 Frames Verlust bei 2700 Burst-Frames, vorher 35–110.
-  - Offen ist die Messung mit getrennten Bussen und realer Fahrzeug- und SDU-Last.
-  - `EFLG` bleibt nach einem Überlauf gesetzt, bis der Controller neu startet.
-- **986 vollständig reverse engineeren:**
-  - Mitschnitte mit SavvyCAN; Busnummern siehe Schnittstellen.
-  - DBC-Punkte 4, 7 und 12.
-  - 0x440 (Gangwahl) und 0x560 fehlen im Mitschnitt; offen ist, ob das Fahrzeug ein Getriebesteuergerät hat.
-
-**Hardware (Nutzerentscheidung)**
-- Pins der Tankanzeige (X9C103S INC/UD; GPIO5/6 sind jetzt CAN3, die Tankanzeige ist abgeschaltet).
-- Lüfterschwellen; Zuordnung DOUT1 = Stufe 1, DOUT2 = Stufe 2 am Relais prüfen.
-- Rolle von CAN3.
-
-**Akku, Laden, TCU**
-- BMS- und Ladegerät-Botschaften auf CAN0; fehlende Signale (Stecker, Ladezustand, 12 V, Ziel-SoC/AC-Strom an den Zombie-Slave): [eBoxster#57](https://github.com/Modellfan/eBoxster/issues/57).
-- Welche fehlenden Werte der Zombie-Slave sendet und welche die VCU berechnet (Signalliste, Abschnitt 9).
-- Umrechnung Verbrauch.
-- Werte der VCU für die TCU (VCU-REQ-013); ID-Konflikt 0x210 (TCU-Demo-Map `WakeCommand` gegen Tesla-DC/DC).
-
-**Touch-UI**
-- **GUI aufräumen und Signale festlegen:** je Signal Menü und Tab in der Spalte „UI Vorschlag“ der Signalliste entscheiden. Danach die PWA auf die Firmware-Namen umstellen.
-  - Heute zeigen Home, Akku, Laden und Energiefluss Platzhalter (SoC 28 %, 193 kW) oder Ersatzrechnungen statt CAN0-Werten.
-- **GUI-Worktree `esp32vcu_gui` angleichen:** Er steht auf f4e47a4 und ist damit hinter diesem Zweig; Konflikte in `app.js`, `index.html` und `app.css` sind zu erwarten.
-- Browser des Navi-Displays.
-- Zwei PWA-Tests schlagen sporadisch fehl (`test_rapid_slider_changes_coalesce`, `test_set_command_reaches_vcu`); Ursache unbekannt.
-
-**Sonstiges**
-- WLAN der VCU antwortete am 2026-11-12 zeitweise mit 0,4 bis 2,4 s. Wahrscheinliche Ursachen laut Review: Webserver wartet bis 5 s auf stumme Verbindungen (B-07, nur mit Webserver-Tausch lösbar) und Dauersuche nach dem Heimnetz (B-09, seit 2026-11-14 gedrosselt). Nachmessen.
-- SavvyCAN mit 1 Mbaud und 5 Bussen: Verbindung geht (2026-11-15); Aufzeichnung brach nach 5 s ab (Host-Timeout, 2026-11-16 entfernt); `gvret_listen.py` ohne Host-Bytes 40 s ohne Abbruch, mit SavvyCAN erneut prüfen.
-- Fable-Review ([FABLE_REVIEW.md](FABLE_REVIEW.md)): umgesetzt 2026-11-14 B-01, B-04, B-05, B-06, B-08 bis B-16, U-05, U-06, U-07, P-01. Offen: B-02 (negative SDU-Temperaturen, Mitschnitt bei Kälte), B-03, B-07/A-03, U-01/U-02 (beim GUI-Aufräumen), U-10, A-01 bis A-10, P-02 bis P-08.
-- Zeitgrenze für veraltete Werte (heute 500 ms, 0x41D/0x41E 2,5 s).
-- Doppelte Namen und LTE-Felder in der Signaltabelle aufräumen.
+**Weitere offene Punkte** (je ein Issue in Modellfan/esp32VCU)
+- Fahrzeug: [#16](https://github.com/Modellfan/esp32VCU/issues/16) Inbetriebnahme-Ablauf erster Flash, [#17](https://github.com/Modellfan/esp32VCU/issues/17) DME-Emulation im Auto belegen, [#18](https://github.com/Modellfan/esp32VCU/issues/18) CAN-Empfang mit getrennten Bussen und realer Last, [#19](https://github.com/Modellfan/esp32VCU/issues/19) 0x440/0x560 und DBC-Punkte 4, 7, 12.
+- Hardware (Nutzerentscheidung): [#20](https://github.com/Modellfan/esp32VCU/issues/20) Pins der Tankanzeige, [#21](https://github.com/Modellfan/esp32VCU/issues/21) Lüfterschwellen/Relais, [#22](https://github.com/Modellfan/esp32VCU/issues/22) Rolle von CAN3.
+- Akku, Laden, TCU: [eBoxster#57](https://github.com/Modellfan/eBoxster/issues/57) BMS-/Ladegerät-Botschaften, [#23](https://github.com/Modellfan/esp32VCU/issues/23) Zombie-Werte gegen VCU-Berechnung, [#24](https://github.com/Modellfan/esp32VCU/issues/24) Umrechnung Verbrauch, [#25](https://github.com/Modellfan/esp32VCU/issues/25) TCU-Werte und ID-Konflikt 0x210.
+- Touch-UI: [#26](https://github.com/Modellfan/esp32VCU/issues/26) GUI aufräumen und Signale festlegen, [#27](https://github.com/Modellfan/esp32VCU/issues/27) GUI-Worktree angleichen, [#28](https://github.com/Modellfan/esp32VCU/issues/28) sporadische PWA-Testfehler; Browser des Navi-Displays.
+- Sonstiges: [#29](https://github.com/Modellfan/esp32VCU/issues/29) WLAN-Antwortzeiten, [#30](https://github.com/Modellfan/esp32VCU/issues/30) SavvyCAN-Aufzeichnung, [#31](https://github.com/Modellfan/esp32VCU/issues/31) Fable-Review-Reste ([FABLE_REVIEW.md](FABLE_REVIEW.md)), [#32](https://github.com/Modellfan/esp32VCU/issues/32) Zeitgrenze für veraltete Werte, [#33](https://github.com/Modellfan/esp32VCU/issues/33) Signaltabelle aufräumen.
 
 **Nächster Schritt nach fertiger Entwicklung**
 - **Native Android-App mit serieller Anbindung an die VCU** als Nachfolger der PWA über WLAN. Anforderungen und Architektur sind noch nicht festgelegt.
