@@ -289,6 +289,9 @@ def start(root: Path, host: str = "127.0.0.1", port: int = 0) -> tuple[Threading
     reset()
     Handler.root = root
     Handler.layout_source = None
+    # listen backlog: the default of 5 overflows on Windows with the 250 ms poll plus images and
+    # routed requests in the tests (ECONNREFUSED, issue #52)
+    ThreadingHTTPServer.request_queue_size = 64
     server = ThreadingHTTPServer((host, port), Handler)
     server.daemon_threads = True
     threading.Thread(target=server.serve_forever, daemon=True).start()
