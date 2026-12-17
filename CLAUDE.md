@@ -39,7 +39,7 @@ Eine verhaltensrelevante Änderung ist erst abgeschlossen, wenn Implementierung 
 ## Werkzeuge
 - PlatformIO: `%USERPROFILE%\.platformio\penv\Scripts\platformio.exe` (nicht im PATH). Build: `platformio run -e esp32s3`; Upload: `platformio run --target upload --upload-port COM10`. Aus PowerShell starten, nicht aus Git Bash (`idf_tools.py` der Plattform bricht unter MSYS ab, danach fehlt esptool); `PYTHONIOENCODING=utf-8` setzen und die Ausgabe nicht filtern (pio stürzt sonst beim Fortschrittsbalken ab).
 - Compiler-Problem der pioarduino-Plattform unter Windows und Abhilfe: README, Abschnitt „Build und Flashen“.
-- Tests auf dem PC: PWA `python -m pytest pwa/tests` (Playwright); Codecs und Logik `python tools/run_host_tests.py` (g++, `tests/host`, gegen die Logs in `documentation/can_logs`). Eine PlatformIO-Umgebung `native` gibt es nicht.
+- Tests auf dem PC: PWA `python -m pytest pwa/tests -n 4` (Playwright, pytest-xdist, ca. 2 min); Codecs und Logik `python tools/run_host_tests.py` (g++, `tests/host`, gegen die Logs in `documentation/can_logs`). Eine PlatformIO-Umgebung `native` gibt es nicht.
 - Touch-UI-Testserver: `python pwa/tools/serve.py` → http://127.0.0.1:8090/
 
 ## CAN-Hardwaretests

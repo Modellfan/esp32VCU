@@ -21,7 +21,7 @@ Die Touch-Oberfläche für das Navi-Display (1024×600) als Progressive Web App.
 ```bash
 python pwa/tools/build.py
 python pwa/tools/serve.py            # http://127.0.0.1:8090/
-python -m pytest pwa/tests -q        # baut selbst, ca. 5 min
+python -m pytest pwa/tests -q -n 4   # baut selbst, ca. 2 min (pytest-xdist; ohne -n ca. 7 min, -n 6 überlastet den Browser)
 ```
 
 ## Härtung gegenüber der bisherigen Touch-UI

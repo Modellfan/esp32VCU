@@ -20,7 +20,11 @@ VIEWPORT = {"width": 1024, "height": 600}
 
 @pytest.fixture(scope="session")
 def build_report():
-    report = build.build(build.BUDGET_BYTES)
+    # pytest-xdist (issue #57): every worker builds, one at a time, so pwa/dist is never written
+    # by two processes at once (the result is the same for all).
+    from filelock import FileLock
+    with FileLock(str(PWA / "test-results" / ".build.lock")):
+        report = build.build(build.BUDGET_BYTES)
     assert not report["errors"], report["errors"]
     return report
 
@@ -92,6 +96,8 @@ def page(browser, server, api):
     probe = PageProbe(pg)
     pg.probe = probe
     yield pg
+    # routes still in flight at the end would raise TargetClosedError (seen with pytest-xdist)
+    pg.unroute_all(behavior="ignoreErrors")
     context.close()
 
 
