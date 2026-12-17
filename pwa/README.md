@@ -8,6 +8,7 @@ Die Touch-Oberfläche für das Navi-Display (1024×600) als Progressive Web App.
 |---|---|
 | `src/` | Quelltext der PWA (kurze, SPIFFS-taugliche Pfade, Bilder als WebP) |
 | `src/js/net.js` | Netzwerkschicht: Zeitlimit, Antwortprüfung, Setz-Warteschlange, Abfrage mit Backoff |
+| `src/js/chart.js` | Verlaufsdiagramm beim Antippen eines Werts (VCU-REQ-023), aus `app.js` ausgelagert (Issue #52) |
 | `src/js/pages/*.js` | Seiten aus `app.js` ausgelagert (Issue #52): je Seite eine Fabrik `window.VcuPages.<name>(ui)`, die `app.js` mit den gemeinsamen Hilfsfunktionen aufruft; bisher `stopwatch.js` (Trip, Acceleration), `vehicle.js` (Engine, Battery, Charger, Vehicle), `energyflow.js` (Energiefluss mit Layout-Editor `?energyEditor=1`), `engineering.js` (ECU, Devices, Engineering-Signale, Einstell-Popups) |
 | `src/js/pwa.js`, `src/sw.js`, `src/manifest.json` | PWA-Hülle: Registrierung, Service Worker, Manifest |
 | `templates/porsche-style/` | Vorlage: Porsche-Stil-Referenzseite (Drive, Assistance, Trip, Comfort) mit Bildern, nicht gebaut (Issue #52) |
