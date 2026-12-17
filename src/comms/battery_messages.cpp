@@ -90,6 +90,21 @@ bool decodeBattery(const CANMessage &frame) {
             b.remaining_time_s = u16(d, 2);
             b.remaining_energy_kwh = u16(d, 4) * 0.001f;
             return true;
+        case 0x41F:  // BMS_CONTACTOR_TELEMETRY (no counter, no CRC)
+            if (frame.len < 8) return false;
+            b.cm_state = d[0];
+            b.cm_dtc = d[1];
+            b.precharge_strategy = d[2];
+            b.positive_state = d[3];
+            b.positive_dtc = d[4];
+            b.precharge_state = d[5];
+            b.precharge_dtc = d[6];
+            b.negative_closed = (d[7] & 0x01U) != 0;
+            b.contactor_supply_ok = (d[7] & 0x02U) != 0;
+            b.positive_feedback = (d[7] & 0x04U) != 0;
+            b.precharge_feedback = (d[7] & 0x08U) != 0;
+            b.positive_can_open = (d[7] & 0x10U) != 0;
+            return true;
         case 0x437:  // ZombieSlave_VcuStatus
             if (!crcOk(frame)) return false;
             b.vehicle_state = d[0];

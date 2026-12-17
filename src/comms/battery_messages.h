@@ -39,6 +39,19 @@ struct BatterySignals {
     float avg_power_kw = 0.0f;         // average energy per hour
     uint16_t remaining_time_s = 0;     // to empty (discharge) or to full (charge)
     float remaining_energy_kwh = 0.0f;
+    // TeensyBMS 0x41F BMS_CONTACTOR_TELEMETRY (issue #2): DLC 8, 100 ms, no counter, no CRC
+    uint8_t cm_state = 0;              // 0 INIT, 1 OPEN, 2 CLOSING_PRECHARGE, 3 CLOSING_POSITIVE, 4 CLOSED, 5/6 OPENING, 7 FAULT
+    uint8_t cm_dtc = 0;
+    uint8_t precharge_strategy = 0;    // 0 TIMED_DELAY, 1 VOLTAGE_MATCH
+    uint8_t positive_state = 0;        // 0 INIT, 1 OPEN, 2 CLOSING, 3 CLOSED, 4 OPENING, 5 FAULT
+    uint8_t positive_dtc = 0;
+    uint8_t precharge_state = 0;       // same states as positive_state
+    uint8_t precharge_dtc = 0;
+    bool negative_closed = false;
+    bool contactor_supply_ok = false;
+    bool positive_feedback = false;
+    bool precharge_feedback = false;
+    bool positive_can_open = false;
     // Zombie-Slave 0x437
     uint8_t vehicle_state = 0;         // 0 SLEEP .. 4 READY, 6 DRIVE, 7 CHARGE, 8 ERROR, 9 LIMP_HOME
     bool force_shutdown = false;

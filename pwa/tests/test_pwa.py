@@ -741,6 +741,32 @@ def test_live_poll_period_per_page(page, server, api):
     assert slow <= 4, slow   # 3 s at 1 s
 
 
+def test_contactor_detail_row(page, server, api):
+    """Issue #2: Battery shows the 0x41F contactor detail; "--" while 0x41F is stale."""
+    values = {"battery_positive_state": 3, "battery_precharge_state": 1, "battery_negative_closed": True,
+              "battery_cm_dtc": 0, "battery_positive_dtc": 7, "battery_precharge_dtc": 0}
+    stale = {"on": False}
+
+    def patch(route):
+        response = route.fetch()
+        body = response.json()
+        body.update(values)
+        if stale["on"]:
+            body["stale"] = list(values)
+        route.fulfill(response=response, json=body)
+
+    page.route(re.compile(r"/api/live"), patch)
+    open_app(page, server)
+    goto_section(page, "vehicle")
+    page.click(".tab:has-text('Battery')")
+    row = page.locator(".pt-row:has-text('Contactor detail')")
+    assert wait_until(lambda: "+ Closed" in row.inner_text(), 5), row.inner_text()
+    text = row.inner_text()
+    assert "Pre Open" in text and "− Closed" in text and "DTC + 7" in text, text
+    stale["on"] = True
+    assert wait_until(lambda: "--" in row.inner_text(), 5), row.inner_text()
+
+
 def test_missing_values_show_dash(page, server, api):
     """VCU-REQ-013: values listed in "stale" show "--" with their unit, never the old number."""
     def add_stale(route):

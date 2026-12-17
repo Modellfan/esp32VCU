@@ -2204,6 +2204,27 @@
     return porscheStatusValue(CONTACTOR_STATES[value] || ("State " + value));
   }
 
+  // 0x41F BMS_CONTACTOR_TELEMETRY (issue #2): positive, precharge and negative contactor plus the
+  // first DTC that is set. "--" while 0x41F is not received (stale).
+  const CONTACTOR_PART_STATES = { 0: "Init", 1: "Open", 2: "Closing", 3: "Closed", 4: "Opening", 5: "Fault" };
+
+  function porscheContactorDetailValue() {
+    const live = state.live || {};
+    const keys = ["battery_positive_state", "battery_precharge_state", "battery_negative_closed"];
+    if (keys.some(function (k) { return live[k] === undefined || live[k] === null || isStaleField(live, k); })) {
+      return porscheStatusValue("--");
+    }
+    const part = function (v) { return CONTACTOR_PART_STATES[v] || String(v); };
+    let text = "+ " + part(live.battery_positive_state) + " · Pre " + part(live.battery_precharge_state) +
+      " · − " + (live.battery_negative_closed ? "Closed" : "Open");
+    const dtc = [["CM", live.battery_cm_dtc], ["+", live.battery_positive_dtc], ["Pre", live.battery_precharge_dtc]]
+      .filter(function (d) { return Number(d[1]) > 0; })[0];
+    if (dtc) {
+      text += " · DTC " + dtc[0] + " " + dtc[1];
+    }
+    return porscheStatusValue(text);
+  }
+
   function porscheSduUptimeValue() {
     const live = state.live || {};
     const seconds = firstNumericField(live, ["sdu_uptime_s"]);
@@ -2309,6 +2330,7 @@
           { label: "Cell voltage", detail: "Min \u2013 max", control: porscheLiveRange("battery_cell_v_min", "battery_cell_v_max", 2, "V") },
           { label: "Cell temperature", detail: "Min \u2013 max", control: porscheLiveRange("battery_cell_t_min_c", "battery_cell_t_max_c", 0, "\u00B0C") },
           { label: "Contactors", detail: "Contactor state", control: porscheContactorValue() },
+          { label: "Contactor detail", detail: "Positive, precharge, negative", control: porscheContactorDetailValue() },
           { label: "Battery charge", detail: "State level", control: porscheValue(level === null ? "--" : String(Math.round(level)), level === null ? "" : "%") },
           { label: "Range", detail: "Estimated range", control: porscheLiveInteger(["battery_range_km"], "km", level === null ? "--" : String(Math.round(resolveBatteryRangeKm(state.live || {}, level)))) }
         ])) +
@@ -4627,6 +4649,8 @@
           "battery_cell_t_min_c",
           "battery_cell_t_max_c",
           "battery_contactor_state",
+          "battery_positive_state", "battery_precharge_state", "battery_negative_closed",
+          "battery_cm_dtc", "battery_positive_dtc", "battery_precharge_dtc",
           "charge_power_kw",
           "battery_power_kw",
           "battery_pack_power_kw",

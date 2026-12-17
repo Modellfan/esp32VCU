@@ -221,6 +221,7 @@ Die VCU ersetzt im elektrifizierten Porsche 986 das Verbrennungs-Motorsteuerger�
 - **Offen:** Steckerstatus und Ladeart vom Zombie-Slave; ob die Reichweite in der VCU berechnet wird. Prüfstand 2026-11-10: alle Werte aus Stick-Frames korrekt, Frames mit falscher CRC verworfen.
 
 ### Sonstiges
+- **Erweitert 2026-12-16 (Nutzer, Issue #2):** Die VCU dekodiert die Schützdiagnose 0x41F des TeensyBMS (Managerzustand, Positiv- und Vorladeschütz mit Zustand und DTC, Negativschütz, Rückmeldungen, Versorgung) mit Empfangsüberwachung (500 ms). Die Battery-Seite zeigt sie als Zeile „Contactor detail“, ohne Empfang „--“. Prüfstand: Felder in `/api/live`; Empfang eines echten 0x41F-Frames nicht geprüft (CAN0 nicht am Prüfstand).
 
 ### VCU-REQ-019 – Betriebsanzeige
 - **Typ:** Diagnose
