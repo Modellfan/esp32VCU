@@ -8,7 +8,7 @@ Die Touch-Oberfläche für das Navi-Display (1024×600) als Progressive Web App.
 |---|---|
 | `src/` | Quelltext der PWA (kurze, SPIFFS-taugliche Pfade, Bilder als WebP) |
 | `src/js/net.js` | Netzwerkschicht: Zeitlimit, Antwortprüfung, Setz-Warteschlange, Abfrage mit Backoff |
-| `src/js/pages/*.js` | Seiten aus `app.js` ausgelagert (Issue #52): je Seite eine Fabrik `window.VcuPages.<name>(ui)`, die `app.js` mit den gemeinsamen Hilfsfunktionen aufruft; bisher `stopwatch.js` (Trip, Acceleration) |
+| `src/js/pages/*.js` | Seiten aus `app.js` ausgelagert (Issue #52): je Seite eine Fabrik `window.VcuPages.<name>(ui)`, die `app.js` mit den gemeinsamen Hilfsfunktionen aufruft; bisher `stopwatch.js` (Trip, Acceleration), `vehicle.js` (Engine, Battery, Charger, Vehicle) |
 | `src/js/pwa.js`, `src/sw.js`, `src/manifest.json` | PWA-Hülle: Registrierung, Service Worker, Manifest |
 | `assets-src/` | Originalbilder in voller Auflösung (PNG/JPG/MP4), Vorlage für die WebP-Dateien in `src/`; wird nicht gebaut |
 | `tools/build.py` | baut `dist/` (Text gzip-komprimiert, Service Worker mit Version und Precache-Liste) und prüft Budget, Dateinamen und Verweise |
