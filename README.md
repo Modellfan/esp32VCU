@@ -37,7 +37,7 @@ PlatformIO aus PowerShell oder cmd starten, nicht aus Git Bash: Das Werkzeug-Set
 
 ## Schnittstellen
 - `GET /` – Touch-UI (PWA)
-- `GET /api/live[?fields=a,b]` – alle Werte; `stale` listet veraltete Felder
+- `GET /api/live[?fields=a,b,can*]` – alle Werte oder nur die genannten (Name mit `*` am Ende = Präfix); `stale` listet veraltete Felder
 - `GET /api/signals` – Signalliste mit Typ, Quelle, Schreibrecht
 - `GET /io` – Testseite für Ausgänge: Lüfterstufen, Tankanzeigen-Poti, Heizung per CAN (0x43A an den Zombie-Slave)
 - `GET /can` – schlanke Testseite: Status, Zähler und Einstellungen aller CAN-Busse und der ECU-Task (`params::can`, Felder `can_*`, `can0_…can3_*`, `ecu_*` in `/api/live`)

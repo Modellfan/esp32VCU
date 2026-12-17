@@ -57,7 +57,7 @@ function render(d){
  last=d;
 }
 async function tick(){
- try{const r=await fetch("/api/live",{cache:"no-store"});render(await r.json())}
+ try{const r=await fetch("/api/live?fields=can*,ecu_*,uptime_ms,free_heap,gvret_dropped",{cache:"no-store"});render(await r.json())}
  catch(e){document.getElementById("st").textContent="keine Verbindung: "+e}
  setTimeout(tick,1000);
 }

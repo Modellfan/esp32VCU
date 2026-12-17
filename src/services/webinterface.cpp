@@ -10,6 +10,7 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 #include <math.h>
+#include <vector>
 
 #include "board.h"
 #include "can_page.h"
@@ -81,27 +82,48 @@ void appendNumber(String &out, double value, uint8_t decimals) {
     out += String(value, (unsigned int)decimals);
 }
 
+// fields= of /api/live: comma separated names; a name ending in '*' is a prefix ("can*").
+// Resolved once per request into a bit mask over kSignals (review P-03): before, every signal
+// searched the whole string. The few fields outside the signal table use wants().
 struct FieldFilter {
     String raw;
     bool active = false;
+    std::vector<uint8_t> signalMask;  // one bit per kSignals entry
+
+    static bool tokenMatches(const char *token, size_t len, const char *key) {
+        if (len > 0 && token[len - 1] == '*') {
+            return strncmp(key, token, len - 1) == 0;
+        }
+        return strlen(key) == len && strncmp(key, token, len) == 0;
+    }
 
     bool wants(const char *key) const {
         if (!active) {
             return true;
         }
-        const size_t keyLen = strlen(key);
-        int start = 0;
-        while (start < (int)raw.length()) {
-            int end = raw.indexOf(',', start);
-            if (end < 0) {
-                end = raw.length();
-            }
-            if ((size_t)(end - start) == keyLen && strncmp(raw.c_str() + start, key, keyLen) == 0) {
+        const char *p = raw.c_str();
+        while (*p) {
+            const char *end = strchr(p, ',');
+            const size_t len = end ? (size_t)(end - p) : strlen(p);
+            if (tokenMatches(p, len, key)) {
                 return true;
             }
-            start = end + 1;
+            p += len + (end ? 1 : 0);
         }
         return false;
+    }
+
+    void resolve() {
+        signalMask.assign((kSignalCount + 7U) / 8U, 0U);
+        for (size_t i = 0; i < kSignalCount; i++) {
+            if (wants(kSignals[i].name)) {
+                signalMask[i / 8U] |= (uint8_t)(1U << (i % 8U));
+            }
+        }
+    }
+
+    bool wantsSignal(size_t i) const {
+        return !active || (signalMask[i / 8U] & (1U << (i % 8U))) != 0;
     }
 };
 
@@ -126,7 +148,7 @@ String buildLiveJson(const FieldFilter &filter, const String &extra) {
     String stale;
     for (size_t i = 0; i < kSignalCount; i++) {
         const SignalDef &def = kSignals[i];
-        if (!filter.wants(def.name)) {
+        if (!filter.wantsSignal(i)) {
             continue;
         }
         appendKey(payload, def.name);
@@ -201,6 +223,9 @@ FieldFilter filterFromRequest() {
             filter.raw = "";
             filter.active = false;
         }
+    }
+    if (filter.active) {
+        filter.resolve();
     }
     return filter;
 }

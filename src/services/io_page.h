@@ -56,8 +56,9 @@ function render(d){
  kv($("heat"),[["Anforderung VCU",d.heater_request?"An":"Aus"],["Zombie sieht Anforderung",yn(d.heater_can_request,true)+s],["Heizung aktiv",yn(d.heater_active,true)],["Schütz geschlossen",yn(d.heater_contactor_closed,true)],["Thermoschalter ok",yn(d.heater_thermal_ok,true)],["Fehler",d.heater_fault?'<b class="bad">ja</b>':"nein"]]);
  $("st").textContent="Laufzeit "+(d.uptime_ms/1000).toFixed(0)+" s · "+new Date().toLocaleTimeString();
 }
+const FIELDS="coolant_fan_*,digital_pot_*,heater_*,uptime_ms,stale";  // review P-04: only what the page shows
 async function call(url){
- try{const r=await fetch(url,{method:"POST",headers:{"X-VCU":"1"},cache:"no-store"});render(await r.json())}
+ try{const r=await fetch(url+(url.indexOf("?")<0?"?":"&")+"fields="+FIELDS,{method:"POST",headers:{"X-VCU":"1"},cache:"no-store"});render(await r.json())}
  catch(e){$("st").textContent="keine Verbindung: "+e}
 }
 document.querySelectorAll("[data-fan]").forEach(b=>b.onclick=()=>call(b.dataset.fan==="auto"?"/api/set?coolant_fan_mode=auto":"/api/set?coolant_fan_level="+b.dataset.fan));
