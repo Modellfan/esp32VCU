@@ -1,4 +1,4 @@
-﻿# Technische Entscheidungen – esp32VCU
+# Technische Entscheidungen – esp32VCU
 
 Hier stehen nur **wesentliche** Architektur- und Technologieentscheidungen. Keine Aufgabenlisten und keine Wiederholung der Anforderungen.
 
