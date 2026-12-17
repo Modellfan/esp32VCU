@@ -254,6 +254,40 @@ def test_vcu_down_at_startup(page, server, api):
     assert not page.probe.errors
 
 
+def test_live_push_replaces_polling(page, server, api):
+    """Issue #56 (VCU-DEC-023): with WebSocket /ws the VCU pushes the fields of the open page in
+    its period; the PWA then stops polling /api/live and still shows current values."""
+    api.push(True)
+    open_app(page, server)
+    goto_section(page, "vehicle")
+    page.wait_for_timeout(2500)
+    stats = api.stats()
+    live, frames = stats["live"], stats["ws_frames"]
+    assert "fields=" in stats["ws_subscription"] and "period=250" in stats["ws_subscription"], stats["ws_subscription"]
+    page.wait_for_timeout(3000)
+    stats = api.stats()
+    assert stats["live"] - live <= 1, stats["live"] - live
+    assert 9 <= stats["ws_frames"] - frames <= 15, stats["ws_frames"] - frames
+    assert not is_offline_marked(page)
+    assert not page.probe.errors and not page.probe.console_errors, (page.probe.errors, page.probe.console_errors)
+
+
+def test_live_push_falls_back_to_polling(page, server, api):
+    """Issue #56: when the push stops (socket closed), the PWA polls /api/live again without
+    showing the VCU as lost."""
+    api.push(True)
+    open_app(page, server)
+    page.wait_for_timeout(2500)
+    assert api.stats()["ws_frames"] > 0
+    api.push(False)
+    page.wait_for_timeout(1500)
+    live = api.stats()["live"]
+    page.wait_for_timeout(2000)
+    assert api.stats()["live"] - live >= 5, api.stats()["live"] - live
+    assert not is_offline_marked(page)
+    assert not page.probe.errors and not page.probe.console_errors, (page.probe.errors, page.probe.console_errors)
+
+
 def test_slow_vcu_times_out_without_pileup(page, server, api):
     open_app(page, server)
     page.wait_for_timeout(1200)

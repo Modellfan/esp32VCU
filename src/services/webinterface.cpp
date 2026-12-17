@@ -293,13 +293,9 @@ String urlDecode(const char *p, size_t len) {
     return out;
 }
 
-Query parseQuery(httpd_req_t *req) {
+// "a=1&b=2" (no leading '?').
+Query parseQueryString(const char *p) {
     Query q;
-    const char *p = strchr(req->uri, '?');
-    if (p == nullptr) {
-        return q;
-    }
-    p++;
     while (*p) {
         const char *end = strchr(p, '&');
         const size_t len = end ? (size_t)(end - p) : strlen(p);
@@ -311,6 +307,11 @@ Query parseQuery(httpd_req_t *req) {
         p += len + (end ? 1 : 0);
     }
     return q;
+}
+
+Query parseQuery(httpd_req_t *req) {
+    const char *p = strchr(req->uri, '?');
+    return p ? parseQueryString(p + 1) : Query();
 }
 
 // Path of the request without the query.
@@ -565,6 +566,119 @@ esp_err_t handleSetEcu(httpd_req_t *req) {
     return sendLive(req, query, rejectedJson(rejected));
 }
 
+// ---------------------------------------------------------------- live push (WebSocket /ws)
+// Issue #56 (VCU-DEC-023): the client sends "fields=a,b&period=250" as a text frame; the VCU
+// then sends the same JSON as /api/live?fields=... every period until the socket closes or a
+// new subscription arrives. Handlers and pushes run in the server task (httpd_queue_work), so
+// gSnap and gJson stay single-task.
+
+struct WsClient {
+    int fd = -1;
+    FieldFilter filter;
+    uint16_t periodMs = 250;
+    uint32_t lastSentMs = 0;
+};
+
+WsClient gWs[HTTP_MAX_SOCKETS];          // server task only
+volatile bool gWsActive = false;         // any subscriber (read by the service task)
+volatile bool gWsPushQueued = false;     // one push job in the server queue at most
+constexpr size_t WS_MAX_MESSAGE = 8192;
+
+void wsUpdateActive() {
+    bool any = false;
+    for (const WsClient &c : gWs) {
+        any = any || c.fd >= 0;
+    }
+    gWsActive = any;
+}
+
+esp_err_t handleWs(httpd_req_t *req) {
+    if (req->method == HTTP_GET) {
+        return ESP_OK;  // handshake done; the subscription follows as the first text frame
+    }
+    httpd_ws_frame_t frame = {};
+    if (httpd_ws_recv_frame(req, &frame, 0) != ESP_OK) {
+        return ESP_FAIL;
+    }
+    if (frame.len > WS_MAX_MESSAGE) {
+        return ESP_FAIL;  // closes the socket
+    }
+    std::vector<uint8_t> buf(frame.len + 1, 0);
+    frame.payload = buf.data();
+    if (frame.len > 0 && httpd_ws_recv_frame(req, &frame, frame.len) != ESP_OK) {
+        return ESP_FAIL;
+    }
+    if (frame.type != HTTPD_WS_TYPE_TEXT) {
+        return ESP_OK;
+    }
+    const int fd = httpd_req_to_sockfd(req);
+    WsClient *slot = nullptr;
+    for (WsClient &c : gWs) {
+        if (c.fd == fd) {
+            slot = &c;
+            break;
+        }
+    }
+    for (WsClient &c : gWs) {
+        if (slot == nullptr && (c.fd < 0 || httpd_ws_get_fd_info(req->handle, c.fd) != HTTPD_WS_CLIENT_WEBSOCKET)) {
+            slot = &c;
+        }
+    }
+    if (slot == nullptr) {
+        return ESP_FAIL;
+    }
+    const Query query = parseQueryString((const char *)buf.data());
+    long period = 250;
+    if (const String *text = query.get("period")) {
+        period = text->toInt();
+    }
+    slot->fd = fd;
+    slot->filter = filterFromQuery(query);
+    slot->periodMs = (uint16_t)constrain(period, 100L, 5000L);
+    slot->lastSentMs = millis() - slot->periodMs;  // first frame with the next push
+    wsUpdateActive();
+    return ESP_OK;
+}
+
+void wsPushWork(void *) {
+    gWsPushQueued = false;
+    const uint32_t now = millis();
+    for (WsClient &c : gWs) {
+        if (c.fd < 0) {
+            continue;
+        }
+        if (httpd_ws_get_fd_info(gServer, c.fd) != HTTPD_WS_CLIENT_WEBSOCKET) {
+            c.fd = -1;  // closed (the fd may already belong to a new HTTP connection)
+            continue;
+        }
+        if (now - c.lastSentMs < c.periodMs) {
+            continue;
+        }
+        c.lastSentMs = now;
+        const String &json = buildLiveJson(c.filter, String());
+        httpd_ws_frame_t frame = {};
+        frame.type = HTTPD_WS_TYPE_TEXT;
+        frame.final = true;
+        frame.payload = (uint8_t *)json.c_str();
+        frame.len = json.length();
+        if (httpd_ws_send_frame_async(gServer, c.fd, &frame) != ESP_OK) {
+            httpd_sess_trigger_close(gServer, c.fd);
+            c.fd = -1;
+        }
+    }
+    wsUpdateActive();
+}
+
+// Service task, every pass: queue one push job while someone is subscribed.
+void wsService() {
+    if (gServer != nullptr && gWsActive && !gWsPushQueued) {
+        gWsPushQueued = true;
+        if (httpd_queue_work(gServer, wsPushWork, nullptr) != ESP_OK) {
+            gWsPushQueued = false;
+        }
+    }
+}
+
 // ---------------------------------------------------------------- static files (PWA)
 
 const char *contentTypeFor(const String &path) {
@@ -702,6 +816,7 @@ void webTask(void *) {
     bool ledOn = false;
     bool staWasConnected = false;
     for (;;) {
+        wsService();  // live push (issue #56)
         gvretBridgeService();
         const uint32_t now = millis();
         persistenceService(now);
@@ -788,6 +903,9 @@ void startServer() {
         {"/io", HTTP_GET, [](httpd_req_t *req) { return sendPage(req, kIoPageHtml); }, nullptr},    // io_page.h
         {"/*", HTTP_GET, handleStatic, nullptr},
     };
+    httpd_uri_t ws = {"/ws", HTTP_GET, handleWs, nullptr};
+    ws.is_websocket = true;
+    httpd_register_uri_handler(gServer, &ws);  // live push (issue #56), before the wildcard
     for (const httpd_uri_t &h : handlers) {
         httpd_register_uri_handler(gServer, &h);
     }

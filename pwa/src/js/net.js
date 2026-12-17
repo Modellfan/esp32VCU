@@ -4,6 +4,7 @@
  * - Responses must be a JSON object; anything else is rejected.
  * - Set requests run one at a time; a newer value for the same key replaces a queued one.
  * - Polling pauses while the page is hidden and backs off after failures.
+ * - Live values come pushed over the WebSocket /ws when it works; polling is the fallback.
  */
 (function () {
   "use strict";
@@ -213,12 +214,116 @@
     };
   }
 
+  /* Live push (issue #56, VCU-DEC-023): WebSocket /ws. subscribe("fields=...&period=250") sends
+   * the subscription (again only when it changed); every text frame is a /api/live object for
+   * onData. healthy() is true while frames arrive in time; the caller polls otherwise.
+   * Reconnects with backoff 2 s .. 30 s. */
+  function createLiveSocket(onData) {
+    const url = (function () {
+      if (API_BASE) {
+        return API_BASE.replace(/^http/, "ws") + "/ws";
+      }
+      return (window.location.protocol === "https:" ? "wss:" : "ws:") + "//" + window.location.host + "/ws";
+    })();
+    let socket = null;
+    let open = false;
+    let subscription = "";
+    let sent = "";
+    let periodMs = 1000;
+    let lastFrameAt = 0;
+    let retryMs = 2000;
+    let retryTimer = null;
+
+    function connect() {
+      retryTimer = null;
+      if (socket || typeof window.WebSocket !== "function" || document.hidden) {
+        return;
+      }
+      try {
+        socket = new window.WebSocket(url);
+      } catch (_) {
+        socket = null;
+        scheduleRetry();
+        return;
+      }
+      socket.onopen = function () {
+        open = true;
+        sent = "";
+        flush();
+      };
+      socket.onmessage = function (event) {
+        let data;
+        try {
+          data = JSON.parse(event.data);
+        } catch (_) {
+          return;
+        }
+        if (!data || typeof data !== "object" || Array.isArray(data)) {
+          return;
+        }
+        lastFrameAt = Date.now();
+        retryMs = 2000;
+        onData(data);
+      };
+      socket.onclose = function () {
+        socket = null;
+        open = false;
+        lastFrameAt = 0;
+        scheduleRetry();
+      };
+      socket.onerror = function () { /* onclose follows */ };
+    }
+
+    function scheduleRetry() {
+      if (retryTimer === null) {
+        retryTimer = window.setTimeout(connect, retryMs);
+        retryMs = Math.min(30000, retryMs * 2);
+      }
+    }
+
+    function flush() {
+      if (open && subscription && subscription !== sent) {
+        try {
+          socket.send(subscription);
+          sent = subscription;
+        } catch (_) { /* onclose follows */ }
+      }
+    }
+
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden && socket) {
+        socket.close();  // no pushes for a hidden page; reconnect when visible
+      } else if (!document.hidden && !socket && retryTimer === null) {
+        connect();
+      }
+    });
+
+    return {
+      subscribe: function (query, period) {
+        const changed = query + "&period=" + period !== subscription;
+        subscription = query + "&period=" + period;
+        periodMs = period;
+        if (changed) {
+          lastFrameAt = 0;  // the old frames do not carry the new fields: poll once
+        }
+        if (!socket && retryTimer === null) {
+          connect();
+        }
+        flush();
+      },
+      healthy: function () {
+        return open && lastFrameAt > 0 && Date.now() - lastFrameAt < Math.max(1500, 3 * periodMs);
+      }
+    };
+  }
+
   window.VcuNet = {
     apiBase: API_BASE,
     getJson: getJson,
     set: set,
     isSetPending: isSetPending,
     onSetResult: onSetResult,
-    createPoller: createPoller
+    createPoller: createPoller,
+    createLiveSocket: createLiveSocket
   };
 })();

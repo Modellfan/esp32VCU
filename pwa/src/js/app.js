@@ -2405,20 +2405,31 @@
     }
   }
 
+  function applyLiveData(data) {
+    mergeLive(data);
+    applyNightMode(state.live);
+    syncBatteryControlsFromLive(state.live);
+    markLiveSuccess();
+    appendChartSample();
+  }
+
+  // Issue #56: pushed frames (WebSocket /ws) take the place of the poll while they arrive in time.
+  const liveSocket = net.createLiveSocket(function (data) {
+    applyLiveData(data);
+    renderAfterLive();
+  });
+
   async function fetchLiveData() {
+    const fields = visibleLiveFields();
+    const query = fields.length ? "fields=" + encodeURIComponent(fields.join(",")) : "";
+    liveSocket.subscribe(query, livePeriodMs());
+    if (liveSocket.healthy()) {
+      return true;
+    }
     let ok = false;
     try {
-      const fields = visibleLiveFields();
-      const query = [];
-      if (fields.length) {
-        query.push("fields=" + encodeURIComponent(fields.join(",")));
-      }
-      const data = await net.getJson("/api/live" + (query.length ? "?" + query.join("&") : ""));
-      mergeLive(data);
-      applyNightMode(state.live);
-      syncBatteryControlsFromLive(state.live);
-      markLiveSuccess();
-      appendChartSample();
+      const data = await net.getJson("/api/live" + (query ? "?" + query : ""));
+      applyLiveData(data);
       ok = true;
     } catch (error) {
       state.failures += 1;
@@ -2427,6 +2438,11 @@
         state.error = message;
       }
     }
+    renderAfterLive();
+    return ok;
+  }
+
+  function renderAfterLive() {
     const scrolling = state.touching || Date.now() - state.lastScrollAt < 700 ||
       (state.scrollActiveSince > 0 && Date.now() - state.scrollActiveSince < 3000);
     if (scrolling) {
@@ -2438,7 +2454,6 @@
         console.error("render failed", error);
       }
     }
-    return ok;
   }
 
   // Issue #39: driving pages every 250 ms (VCU answers in 20-130 ms), engineering pages 1 s.

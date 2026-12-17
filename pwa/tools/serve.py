@@ -9,7 +9,9 @@ Mock API: /api/live, /api/signals, /api/set, /api/set-ecu, /api/set-cluster (dyn
 pwa/tools/mock_api.py). Test control endpoints (not on the VCU):
   GET /__test/fault?mode=<mode>&delay_ms=<n>   modes: ok, down, slow, http500, badjson,
         array, empty, garbage, stale_set, static_down, all_down
-  GET /__test/stats    request counters, max concurrent /api/live, recorded sets
+  GET /__test/ws?on=1  live push over WebSocket /ws on (issue #56); off by default, then /ws
+        accepts and closes at once, so routed /api/live tests keep using the poll
+  GET /__test/stats    request counters, max concurrent /api/live, recorded sets, ws frames
   GET /__test/reset    reset faults and counters
 
 Usage: python pwa/tools/serve.py [--root pwa/dist] [--port 8090]
@@ -18,10 +20,13 @@ Usage: python pwa/tools/serve.py [--root pwa/dist] [--port 8090]
 from __future__ import annotations
 
 import argparse
+import base64
 import gzip
+import hashlib
 import json
 import mimetypes
 import socket
+import struct
 import sys
 import threading
 import time
@@ -41,16 +46,18 @@ MIME = {
 }
 
 LOCK = threading.Lock()
-FAULT = {"mode": "ok", "delay_ms": 0}
+FAULT = {"mode": "ok", "delay_ms": 0, "ws": False}
 STATS = {"live": 0, "set": 0, "static": 0, "concurrent_live": 0, "max_concurrent_live": 0,
-         "sets": [], "live_times": []}
+         "sets": [], "live_times": [], "ws_connects": 0, "ws_frames": 0, "ws_subscription": ""}
+WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 STALE_VALUES: dict[str, object] = {}
 
 
 def reset() -> None:
     with LOCK:
-        FAULT.update(mode="ok", delay_ms=0)
-        STATS.update(live=0, set=0, static=0, concurrent_live=0, max_concurrent_live=0, sets=[], live_times=[])
+        FAULT.update(mode="ok", delay_ms=0, ws=False)
+        STATS.update(live=0, set=0, static=0, concurrent_live=0, max_concurrent_live=0, sets=[], live_times=[],
+                     ws_connects=0, ws_frames=0, ws_subscription="")
         STALE_VALUES.clear()
     with mock.MOCK_LOCK:
         mock.MOCK_STATE.clear()
@@ -123,6 +130,8 @@ class Handler(BaseHTTPRequestHandler):
         query = parse_qs(url.query)
         if path.startswith("/__test/"):
             return self._test_control(path, query)
+        if path == "/ws":
+            return self._websocket()
         if path.startswith("/api/"):
             return self._api(path, query)
         with LOCK:
@@ -138,6 +147,10 @@ class Handler(BaseHTTPRequestHandler):
                 FAULT["mode"] = query.get("mode", ["ok"])[0]
                 FAULT["delay_ms"] = int(query.get("delay_ms", ["0"])[0])
             return self._json({"ok": True, "fault": FAULT})
+        if path == "/__test/ws":
+            with LOCK:
+                FAULT["ws"] = query.get("on", ["1"])[0] == "1"
+            return self._json({"ok": True, "ws": FAULT["ws"]})
         if path == "/__test/stats":
             with LOCK:
                 return self._json(dict(STATS))
@@ -181,23 +194,113 @@ class Handler(BaseHTTPRequestHandler):
             STATS["live_times"].append(round(time.monotonic(), 3))
             STATS["live_times"] = STATS["live_times"][-200:]
         try:
-            with mock.MOCK_LOCK:
-                mock.update_dynamic_mock_state()
-                snapshot = {**mock.signal_defaults(), **mock.MOCK_STATE}
-            if mode == "stale_set":
-                with LOCK:
-                    snapshot.update(STALE_VALUES)
-            if "fields" in query and query["fields"][0]:
-                wanted = [f for f in query["fields"][0].split(",") if f]
-                snapshot = {f: snapshot[f] for f in wanted if f in snapshot}
-            if mode == "empty":
-                snapshot = {}
-            elif mode == "garbage":
-                snapshot = garbage_payload(snapshot)
-            self._json(snapshot)
+            self._json(self._live_snapshot(query, mode))
         finally:
             with LOCK:
                 STATS["concurrent_live"] -= 1
+
+    @staticmethod
+    def _live_snapshot(query: dict, mode: str) -> dict:
+        with mock.MOCK_LOCK:
+            mock.update_dynamic_mock_state()
+            snapshot = {**mock.signal_defaults(), **mock.MOCK_STATE}
+        if mode == "stale_set":
+            with LOCK:
+                snapshot.update(STALE_VALUES)
+        if "fields" in query and query["fields"][0]:
+            wanted = [f for f in query["fields"][0].split(",") if f]
+            snapshot = {f: snapshot[f] for f in wanted if f in snapshot}
+        if mode == "empty":
+            snapshot = {}
+        elif mode == "garbage":
+            snapshot = garbage_payload(snapshot)
+        return snapshot
+
+    def _websocket(self) -> None:
+        """Live push like the firmware (issue #56): the client sends "fields=..&period=250" as a
+        text frame, the server answers with the /api/live object every period. Closes when push is
+        off (/__test/ws) or the API is down (fault modes down, all_down)."""
+        key = self.headers.get("Sec-WebSocket-Key")
+        if not key or self.headers.get("Upgrade", "").lower() != "websocket":
+            return self._send(400, b"websocket only", "text/plain")
+        accept = base64.b64encode(hashlib.sha1((key + WS_GUID).encode()).digest()).decode()
+        self.send_response(101)
+        self.send_header("Upgrade", "websocket")
+        self.send_header("Connection", "Upgrade")
+        self.send_header("Sec-WebSocket-Accept", accept)
+        self.end_headers()
+        self.wfile.flush()
+        self.close_connection = True
+        sock = self.connection
+        with LOCK:
+            STATS["ws_connects"] += 1
+
+        def send(opcode: int, payload: bytes) -> None:
+            n = len(payload)
+            head = bytes([0x80 | opcode]) + (bytes([n]) if n < 126 else
+                                             bytes([126]) + struct.pack(">H", n) if n < 65536 else
+                                             bytes([127]) + struct.pack(">Q", n))
+            sock.sendall(head + payload)
+
+        def close() -> None:
+            try:
+                send(8, struct.pack(">H", 1000))
+            except OSError:
+                pass
+
+        query = None
+        period = 0.25
+        last = 0.0
+        buf = b""
+        sock.settimeout(0.02)
+        while True:
+            with LOCK:
+                enabled = FAULT["ws"]
+                mode = FAULT["mode"]
+            if not enabled or mode in ("down", "all_down"):
+                return close()
+            try:
+                data = sock.recv(65536)
+                if not data:
+                    return
+                buf += data
+            except socket.timeout:
+                pass
+            except OSError:
+                return
+            while len(buf) >= 2:  # client frames are masked
+                opcode, length, index = buf[0] & 0x0F, buf[1] & 0x7F, 2
+                if length == 126:
+                    if len(buf) < 4:
+                        break
+                    length, index = struct.unpack(">H", buf[2:4])[0], 4
+                elif length == 127:
+                    if len(buf) < 10:
+                        break
+                    length, index = struct.unpack(">Q", buf[2:10])[0], 10
+                if len(buf) < index + 4 + length:
+                    break
+                mask = buf[index:index + 4]
+                payload = bytes(b ^ mask[i % 4] for i, b in enumerate(buf[index + 4:index + 4 + length]))
+                buf = buf[index + 4 + length:]
+                if opcode == 8:
+                    return close()
+                if opcode == 1:
+                    text = payload.decode("utf-8", "replace")
+                    query = parse_qs(text)
+                    period = max(0.1, int(query.get("period", ["250"])[0]) / 1000)
+                    last = 0.0
+                    with LOCK:
+                        STATS["ws_subscription"] = text
+            now = time.monotonic()
+            if query is not None and now - last >= period:
+                last = now
+                try:
+                    send(1, json.dumps(self._live_snapshot(query, mode)).encode("utf-8"))
+                except OSError:
+                    return
+                with LOCK:
+                    STATS["ws_frames"] += 1
 
     def _set(self, path: str, query: dict) -> None:
         limits = {"target_charge_pct": (50, 100), "ac_current_limit_a": (6, 32),

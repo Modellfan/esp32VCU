@@ -59,6 +59,10 @@ class Api:
     def fault(self, mode: str, delay_ms: int = 0):
         return self._get(f"/__test/fault?mode={mode}&delay_ms={delay_ms}")
 
+    def push(self, on: bool):
+        """Live push over WebSocket /ws on or off (issue #56; off after reset)."""
+        return self._get(f"/__test/ws?on={1 if on else 0}")
+
     def stats(self):
         return self._get("/__test/stats")
 
