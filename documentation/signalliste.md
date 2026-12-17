@@ -304,6 +304,7 @@ Decoder `src/comms/battery_messages.cpp`; Frames mit falscher CRC werden verworf
 |---|---|---|---|---|---|---|---|
 | `heater_request` | Heizung einschalten (an Zombie-Slave, 100 ms, Zähler + CRC; nach Start aus, nicht gespeichert) | bool | TX 0x43A (Referenz ZS, mVCU; VCU-REQ-021) | – (nur `/io`) | Klima (Schalter) | ✓ (Klima) |  |
 | `charge_plug_override` | Stecker-Override an den Zombie-Slave (0x43A Byte 0 Bit 1, Vorschlag VCU-DEC-021); Taster 2 oder `/api/set?charge_plug_override=0\|1`; nach Start aus | bool | TX | [E]Zombie | – |  | VCU-REQ-024 |
+| `target_charge_pct`, `ac_current_limit_a` | Ladeziel und AC-Stromgrenze an den Zombie-Slave (0x43A Byte 2/3, seit 2026-12-17, #23); vom Zombie-Slave noch nicht ausgewertet | %, A | TX | Fzg/Laden | Fzg/Laden |  | VCU-REQ-017, Abschnitt 6 |
 | `panel1_on_in`, `panel1_off_in`, `panel2_on_in`, `panel2_off_in` | Bedientaster, entprellte Kontakte EIN/AUS (DIN5–DIN8) | bool | intern | [E]Zombie | – |  | VCU-REQ-024 |
 | `panel1_led_mode`, `panel2_led_mode` | Kontroll-LED der Taster (DOUT1/DOUT2): 0 aus, 1 an, 2 langsam, 3 schnell blinkend | – | intern | [E]Zombie | – |  | VCU-REQ-024 |
 | `trip_distance_km`, `trip_duration_s`, `trip_avg_speed_kmh` | Trip seit Start: Strecke (Kilometerzähler 0x520, 1 km), Fahrzeit über 1 km/h, Durchschnitt | km, s, km/h | intern | Uhr/Trip | Uhr/Trip |  | VCU-REQ-025 |
@@ -460,22 +461,24 @@ Referenz README (CAN-Hardware), VCU-DEC-016. Anzeige heute nur auf der Testseite
 
 ## 9. Benötigt, aber von keinem Steuergerät geliefert
 
-| Wert | Gebraucht von | Mögliche Quelle | Stand |
+Festlegung Nutzer 2026-12-17 (Issue #23): wer liefert den Wert.
+
+| Wert | Gebraucht von | Festlegung | Stand |
 |---|---|---|---|
-| Ladestecker gesteckt, Stecker verriegelt | UI Fzg/Laden, EFluss; TCU connectorConnected | MLB-Lader im Zombie-Slave (nur intern) | an eBoxster Master gemeldet 2026-11-10 |
-| Ladeart (AC/DC), Lader-Ist-Modus, AC-Netzspannung, CP/PP-Stromgrenze, Ladertemperatur, Abregelgrund, Lader-Fehler | UI Fzg/Laden; TCU Ladezustand | Zombie-Slave (nur intern) | gemeldet 2026-11-10 |
-| AC-Ladestromgrenze an den Lader (`ac_current_limit_a`), Ziel-Ladestand an den Zombie-Slave (`target_charge_pct`) | Ladefunktion | neue Botschaft VCU → Zombie-Slave | offen; die Einstellungen wirken heute nirgends |
-| 12-V-Batteriespannung | UI Bordnetz; TCU auxiliaryVoltage | Zombie-Slave `LVDU_12v_battery_voltage` (intern); Ersatz `dcdc_output_v`, `sdu_uaux` | offen |
-| Zündung, Ready-Eingang | Schlaf-/Weckverhalten | Zombie-Slave (intern) | offen |
-| Kühlmittelpumpe, Tesla-Ventil, Vakuumpumpe, EPS-Zustand | UI Kühl, Warnungen | Zombie-Slave (intern) | offen |
-| Kilometerstand | TCU odometer | vielleicht 0x520 Byte 5 (gemultiplext, [986 #5](porsche_986_messages.md#offene-punkte)); sonst VCU summiert auf (nicht eichfähig) | offen |
-| Reichweite | UI Home, Fzg/Akku | VCU aus `battery_remaining_energy_kwh` und Verbrauch | offen; UI zeigt heute einen Schätzwert 3,05 km je % |
-| Verbrauch kWh/100 km, Fahrtstrecke, Fahrzeit | UI Uhr/Trip | VCU integriert Leistung und Geschwindigkeit | offen; UI zeigt heute Platzhalter (24,2 kWh/100 km, Laufzeit des Umrichters) |
-| Ladeenergie je Ladung | TCU energy | VCU oder TCU integriert `battery_charge_power_w` | offen |
-| Akkukapazität | UI Ladeende-Zeit | Konstante oder TeensyBMS | offen; UI sucht `battery_capacity_kwh` |
-| Rundenzeiten, Rundenzahl | UI Uhr/Runde | keine (bräuchte Start/Ziel, z. B. GPS) | UI zeigt Platzhalter |
-| PRND | UI Home; TCU | 0x440 fehlt im Mitschnitt; Ersatz `sdu_seldir` | offen |
-| Fahrmodus, Fahrwerk, Lenkunterstützung, Sport-Sound, Klima-Solltemperatur | UI Stil (Porsche-Referenz) | keine | nur Attrappe |
+| Ladestecker gesteckt, Stecker verriegelt | UI Fzg/Laden, EFluss; TCU | **Zombie-Slave sendet** (MLB-Lader, heute nur intern) | gemeldet [eBoxster#57](https://github.com/Modellfan/eBoxster/issues/57) |
+| Ladeart (AC/DC), Lader-Ist-Modus, AC-Netzspannung, CP/PP-Stromgrenze, Ladertemperatur, Abregelgrund, Lader-Fehler | UI Fzg/Laden; TCU | **Zombie-Slave sendet** | gemeldet eBoxster#57 |
+| 12-V-Batteriespannung | UI Bordnetz; TCU | **Zombie-Slave sendet** (`LVDU_12v_battery_voltage`); bis dahin Ersatz `dcdc_output_v` | gemeldet eBoxster#57 |
+| Zündung, Ready-Eingang | Schlaf-/Weckverhalten | **Zombie-Slave sendet** | gemeldet eBoxster#57 |
+| Kühlmittelpumpe, Tesla-Ventil, Vakuumpumpe, EPS-Zustand | UI Kühl, Warnungen (#61) | **Zombie-Slave sendet** | gemeldet eBoxster#57 (2026-12-17) |
+| Ziel-Ladestand, AC-Ladestromgrenze an den Lader | Ladefunktion (VCU-REQ-017) | **VCU sendet** in 0x43A Byte 2/3 | VCU sendet seit 2026-12-17; Zombie-Slave wertet noch nicht aus |
+| Reichweite | UI Home, Fzg/Akku | **VCU berechnet** aus `battery_remaining_energy_kwh` und Durchschnittsverbrauch (Trip) | offen ([#63](https://github.com/Modellfan/esp32VCU/issues/63)); UI schätzt heute 3,05 km je % |
+| Ladeenergie je Ladung | TCU, UI Fzg/Laden | **VCU berechnet** aus den BMS-Energiezählern 0x420 | offen (#63) |
+| Akkukapazität | UI Ladeende-Zeit | **VCU-Konstante** | offen (#63) |
+| Kilometerstand | TCU odometer | **VCU** aus 0x520 (gemultiplext, [986 #5](porsche_986_messages.md#offene-punkte)) | Gewichtung offen (#5) |
+| Verbrauch kWh/100 km, Fahrtstrecke, Fahrzeit | UI Uhr/Trip | **VCU** (Trip, VCU-REQ-025) | umgesetzt 2026-12-16 |
+| PRND | UI Home; TCU | **VCU** aus `sdu_seldir` (0x440 fehlt im Mitschnitt, #19) | umgesetzt |
+| Rundenzeiten, Rundenzahl | UI Uhr/Runde | **entfällt** (kein GPS) | Seite entfernt (#38) |
+| Fahrmodus, Fahrwerk, Lenkunterstützung, Sport-Sound, Klima-Solltemperatur | UI Stil (Porsche-Referenz) | **entfällt** (Attrappe, Vorlage in `pwa/templates/porsche-style`) | entfernt (#52) |
 
 ## 10. Befunde und offene Entscheidungen
 
@@ -489,5 +492,5 @@ Offene Entscheidungen:
 1. Seitenaufteilung der UI (Spalte „UI Vorschlag“).
 2. ~~Engineering-Modus: alle Signale anzeigbar~~ erledigt: Seite [E]Signals (VCU-REQ-022).
 3. PWA auf die Firmware-Namen umstellen und Platzhalter durch „--“ ersetzen.
-4. Welche Werte aus Abschnitt 9 der Zombie-Slave senden soll und welche die VCU selbst berechnet.
-5. Welche Werte die VCU für die TCU sendet (VCU-REQ-013); ID-Konflikt 0x210 (TCU-Demo-Map `WakeCommand` gegen Tesla-DC/DC).
+4. ~~Welche Werte aus Abschnitt 9 der Zombie-Slave senden soll und welche die VCU selbst berechnet~~ festgelegt 2026-12-17 (#23), siehe Abschnitt 9.
+5. Welche Werte die VCU für die TCU sendet: zurückgestellt (#25, 2026-12-17); die TCU-Demo-Map mit dem ID-Konflikt 0x210 existiert nicht mehr.

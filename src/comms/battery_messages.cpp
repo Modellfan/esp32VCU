@@ -157,6 +157,9 @@ void encodeHeaterControl(CANMessage &frame) {
     // Bit 0 heater request, bit 1 charge plug override (VCU-DEC-021, proposal to the Zombie-Slave).
     frame.data[0] = (uint8_t)((params::heater.heater_request ? 0x01U : 0x00U) |
                               (params::panel.charge_plug_override ? 0x02U : 0x00U));
+    // Byte 2 target state of charge in %, byte 3 AC charge current limit in A (issue #23).
+    frame.data[2] = params::charging.target_charge_pct;
+    frame.data[3] = params::charging.ac_current_limit_a;
     frame.data[6] = gHeaterCounter;
     frame.data[7] = stm32Crc8(frame.data);
     gHeaterCounter = (uint8_t)((gHeaterCounter + 1U) & 0x0FU);

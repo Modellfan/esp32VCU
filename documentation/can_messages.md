@@ -271,6 +271,6 @@ Bit layout, scaling and value tables: [ZombieSlave_teensybms_dcdc_mvcu.dbc](Zomb
 | 0x438 | mVCU_ChargePowerStatus | Zombie-Slave | 100 ms | no | charge power actual / max |
 | 0x439 | mVCU_HeaterStatus | Zombie-Slave | 100 ms | yes | `heater_*` |
 | 0x210 | TeslaDCDC_Status | Tesla DC/DC | ? | no | `dcdc_*` (whether the DC/DC is on this bus is open) |
-| 0x43A | mVCU_HeaterControl | **VCU** | 100 ms | yes | byte 0 bit 0 = `heater_request`; the Zombie-Slave needs consecutive counters and drops the request after 500 ms |
+| 0x43A | mVCU_HeaterControl | **VCU** | 100 ms | yes | byte 0 bit 0 = `heater_request`, bit 1 = `charge_plug_override`; byte 2 = `target_charge_pct` (%), byte 3 = `ac_current_limit_a` (A) (issue #23, not evaluated by the Zombie-Slave yet); the Zombie-Slave needs consecutive counters and drops the request after 500 ms |
 
 Counter: byte 6, bits 0..3. CRC: byte 7 = low byte of the STM32 CRC-32 (poly 0x04C11DB7, init 0xFFFFFFFF, two little-endian 32-bit words of bytes 0..7 with byte 7 = 0, no reflection, no final XOR), as in TeensyVCU `src/utils/can_crc.h`. The VCU drops received frames with a wrong CRC (`battery_crc_errors`) and does not check the counter.

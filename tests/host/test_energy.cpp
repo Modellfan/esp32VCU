@@ -63,6 +63,14 @@ int main() {
     // 4. only one counter falls (charged reset, discharged higher) also counts as restart
     { Trip trip; trip.frame(100, 50); trip.frame(120, 0); CHECK(trip.t.restarts() == 1 && fabs(trip.out - 1.20) < 1e-6, "one counter falls"); }
 
+    // 5. 0x43A carries target SoC and AC current limit in bytes 2/3 (issue #23), CRC over the frame
+    { params::charging.target_charge_pct = 85; params::charging.ac_current_limit_a = 10;
+      params::heater.heater_request = true; params::panel.charge_plug_override = false;
+      CANMessage h; encodeHeaterControl(h);
+      printf("0x43A: %02X %02X %02X %02X %02X %02X %02X %02X\n", h.data[0], h.data[1], h.data[2], h.data[3], h.data[4], h.data[5], h.data[6], h.data[7]);
+      CHECK(h.id == 0x43A && h.data[0] == 0x01 && h.data[2] == 85 && h.data[3] == 10, "0x43A bytes");
+      CHECK(h.data[7] == crc8(h.data), "0x43A crc"); }
+
     printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails ? 1 : 0;
 }

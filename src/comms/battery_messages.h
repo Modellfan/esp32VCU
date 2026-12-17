@@ -84,7 +84,8 @@ struct BatterySignals {
     uint32_t crc_errors = 0;
 };
 
-// Charging parameters set through /api/set; no message to the charger defined yet.
+// Charging parameters set through /api/set; sent to the Zombie-Slave in 0x43A bytes 2/3
+// (issue #23, VCU-REQ-017); the Zombie-Slave does not evaluate them yet (eBoxster#57).
 struct ChargingSignals {
     uint8_t target_charge_pct = 80;   // 50..100
     uint8_t ac_current_limit_a = 16;  // 6..32
@@ -103,7 +104,8 @@ extern HeaterSignals heater;
 
 // CAN0 receive (params lock held): true when the frame was decoded.
 bool decodeBattery(const CANMessage &frame);
-// 0x43A Heater_CloseRequest with counter and CRC (params lock held), every 100 ms.
+// 0x43A mVCU_HeaterControl (heater request, plug override, target SoC, AC current limit) with
+// counter and CRC (params lock held), every 100 ms.
 void encodeHeaterControl(CANMessage &frame);
 
 #endif

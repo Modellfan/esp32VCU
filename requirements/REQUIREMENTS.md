@@ -206,7 +206,7 @@ Die VCU ersetzt im elektrifizierten Porsche 986 das Verbrennungs-Motorsteuerger�
 - **Anforderung:** Die VCU muss den Ziel-Ladestand (50–100 % in 5-%-Schritten) und das AC-Ladestromlimit (6–32 A in 1-A-Schritten) annehmen und beim Laden anwenden.
 - **Akzeptanz:** Gegeben Ziel 80 % und 10 A; wenn geladen wird; dann überschreitet der AC-Strom 10 A nicht, und das Laden endet bei 80 %.
 - **Abhängigkeiten:** VCU-REQ-018
-- **Umsetzung:** teilweise. Werte lassen sich in der Touch-UI setzen und werden begrenzt (`src/services/webinterface.cpp`), wirken aber auf kein Ladegerät.
+- **Umsetzung:** teilweise. Werte lassen sich in der Touch-UI setzen und werden begrenzt (`src/services/webinterface.cpp`). Seit 2026-12-17 (Issue #23) sendet die VCU sie in 0x43A Byte 2 (Ziel %) und Byte 3 (Strom A) an den Zombie-Slave; der wertet sie noch nicht aus (eBoxster#57), daher wirken sie noch auf kein Ladegerät.
 - **Nutzerentscheidung 2026-10-28:** Werte werden vorerst nicht über einen Neustart gespeichert.
 - **Geändert 2026-11-10 (Nutzer):** Werte bleiben über einen Neustart erhalten (VCU-REQ-020).
 
