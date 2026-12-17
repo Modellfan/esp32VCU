@@ -64,7 +64,7 @@ void publish() {
 
 // Odometer slot 0 counts +1 per km and wraps at 64. Returns the km driven since the last call.
 uint8_t odometerStep(uint32_t nowMs) {
-    const bool fresh = rxFresh(RX_VEH_520, nowMs);
+    const bool fresh = odometerValid(nowMs);
     if (!fresh) {
         gOdometerWasFresh = false;
         gOdometerValid = false;
@@ -107,7 +107,7 @@ void tripUpdate(uint32_t nowMs) {
     gLastUpdateMs = nowMs;
 
     // Trip "since start" restarts when the Zombie-Slave leaves SLEEP (vehicle_state 0).
-    if (rxFresh(RX_ZS_437, nowMs)) {
+    if (zombieStatusValid(nowMs)) {
         const uint8_t state = params::battery.vehicle_state;
         if (gLastVehicleState == 0U && state != 0U) {
             gSince = Record{};
@@ -131,7 +131,7 @@ void tripUpdate(uint32_t nowMs) {
         gEnergy.step(b.energy_discharged_cwh, b.energy_charged_cwh, dOut, dIn);
         // "Charged" includes the charger: while the Zombie-Slave reports CHARGE the change is not
         // trip energy (the reference still follows, so nothing is counted later).
-        const bool charging = rxFresh(RX_ZS_437, nowMs) && b.charging_active;
+        const bool charging = zombieStatusValid(nowMs) && b.charging_active;
         if (!charging && (dOut > 0U || dIn > 0U)) {
             const float out = (float)dOut * 0.01f;
             const float in = (float)dIn * 0.01f;
@@ -143,7 +143,7 @@ void tripUpdate(uint32_t nowMs) {
         }
     }
 
-    const bool moving = rxFresh(RX_VEH_1A0, nowMs) && params::vehicle.vehicle_reference_speed > TRIP_MOVING_KMH;
+    const bool moving = absValid(nowMs) && params::vehicle.vehicle_reference_speed > TRIP_MOVING_KMH;
     if (moving) {
         gSince.driving_ms += dt;
         gTotal.driving_ms += dt;

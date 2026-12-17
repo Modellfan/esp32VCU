@@ -38,6 +38,18 @@ void rxMark(CanBus bus, uint32_t id);
 bool rxFresh(RxSource source, uint32_t nowMs);
 void rxSnapshot(uint32_t *lastRxMs);  // copies RX_COUNT entries
 
+// Validity per data source (review A-01, issue #49, rule in VCU-DEC-006): application code reads
+// received CAN values only after one of these (or rxFresh() of the message that carries them).
+inline bool sduPowerValid(uint32_t nowMs) {        // udc, idc (0x500) and seldir, tmphs, tmpm (0x504)
+    return rxFresh(RX_SDU_500, nowMs) && rxFresh(RX_SDU_504, nowMs);
+}
+inline bool sduTempsValid(uint32_t nowMs) { return rxFresh(RX_SDU_504, nowMs); }       // tmphs, tmpm
+inline bool absValid(uint32_t nowMs) { return rxFresh(RX_VEH_1A0, nowMs); }            // reference speed, lateral g
+inline bool clusterSpeedValid(uint32_t nowMs) { return rxFresh(RX_VEH_510, nowMs); }   // speed shown by the Kombi
+inline bool odometerValid(uint32_t nowMs) { return rxFresh(RX_VEH_520, nowMs); }       // odometer slots
+inline bool zombieStatusValid(uint32_t nowMs) { return rxFresh(RX_ZS_437, nowMs); }    // vehicle_state, charging
+inline bool heaterStatusValid(uint32_t nowMs) { return rxFresh(RX_ZS_439, nowMs); }    // heater contactor, fault
+
 // ---------------------------------------------------------------- params::can
 
 namespace params {

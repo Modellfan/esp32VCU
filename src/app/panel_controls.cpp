@@ -24,7 +24,7 @@ PanelLedMode heaterLedMode(uint32_t nowMs) {
         gLastHeaterRequest = request;
         gHeaterRequestChangedMs = nowMs;
     }
-    const bool fresh = rxFresh(RX_ZS_439, nowMs);
+    const bool fresh = heaterStatusValid(nowMs);
     if (fresh && params::battery.heater_fault) {
         return PANEL_LED_FAST;
     }

@@ -231,13 +231,13 @@ void updateCluster() {
     static uint32_t s_lastFuelMs = 0U;
     // Fallback when the inverter values are stale (review B-01): needle neutral, gauge at rest,
     // coolant warning on, so the driver sees that drive data is missing.
-    const bool sduOk = rxFresh(RX_SDU_500, nowMs) && rxFresh(RX_SDU_504, nowMs);
+    const bool sduOk = sduPowerValid(nowMs);
     params::cluster.sdu_data_ok = sduOk;
     const float battVoltage_V = sduOk ? params::tesla_sdu.udc : 0.0f;
     const float motorCurrent_A = sduOk ? params::tesla_sdu.idc : 0.0f;
     const int8_t direction = sduOk ? params::tesla_sdu.seldir : (int8_t)0;
 
-    updateAccelerationTiming(params::vehicle.vehicle_speed_510, rxFresh(RX_VEH_510, nowMs));
+    updateAccelerationTiming(params::vehicle.vehicle_speed_510, clusterSpeedValid(nowMs));
 
     params::cluster.power_percent_max = powerPercent(battVoltage_V, motorCurrent_A, REF_MODE_MAX_POWER);
     params::cluster.power_percent_dyn = powerPercent(battVoltage_V, motorCurrent_A, REF_MODE_DYN_POWER);

@@ -48,7 +48,7 @@ uint8_t fanAutoLevel(float motorTempC, float heatsinkTempC, bool fresh, uint8_t 
 
 void coolantFanAutoUpdate(uint32_t nowMs) {
     params::FanSignals &f = params::fan;
-    const bool fresh = rxFresh(RX_SDU_504, nowMs);  // 0x504 carries tmpm and tmphs
+    const bool fresh = sduTempsValid(nowMs);  // 0x504 carries tmpm and tmphs
     f.fan_level_auto = fanAutoLevel((float)params::tesla_sdu.tmpm, (float)params::tesla_sdu.tmphs, fresh,
                                     f.fan_level_auto);
     f.fan_level_manual = clampLevel(f.fan_level_manual);

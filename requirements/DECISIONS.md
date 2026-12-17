@@ -46,7 +46,8 @@ Status: `proposed` (Vorschlag), `accepted` (vom Nutzer bestätigt oder bestehend
 - **Betroffene Requirements:** VCU-REQ-013
 - **Entscheidung:** Nach jeder erfolgreich dekodierten Botschaft wird ihr Empfangszeitpunkt gespeichert. Jedes Signal der Tabelle kennt seine Botschaft. `/api/live` listet veraltete oder nie empfangene Felder unter `stale` (Array). Nicht endliche Zahlen werden als `null` ausgegeben.
 - **Vorschlag (offen):** einheitlich 500 ms für alle Botschaften, bis die Zykluszeiten dokumentiert sind.
-- **Konsequenzen:** Die Werte bleiben für ältere Oberflächen unverändert im JSON; Oberflächen müssen `stale` auswerten, um „–“ zu zeigen (in der PWA noch nicht umgesetzt).
+- **Konsequenzen:** Die Werte bleiben für ältere Oberflächen unverändert im JSON; Oberflächen müssen `stale` auswerten, um „–“ zu zeigen (PWA seit 2026-12-16).
+- **Regel (2026-12-17, Review A-01, Issue #49):** Keine Anwendungsfunktion liest empfangene CAN-Werte ohne Frischeprüfung. Dafür gibt es je Quelle eine Funktion in `canmanager_api.h` (`sduPowerValid`, `sduTempsValid`, `absValid`, `clusterSpeedValid`, `odometerValid`, `zombieStatusValid`, `heaterStatusValid`); fehlt eine, wird sie dort ergänzt. Werte pro Frame (z. B. 0x420 über `energy_frames`) gelten als geprüft, weil sie nur beim Empfang verarbeitet werden. Stand 2026-12-17: alle Lesestellen in `src/app` und `src/drivers` geprüft.
 
 ## VCU-DEC-007 – Zentrale Signaltabelle
 - **Status:** accepted (Vorschlag 5, Nutzer 2026-10-28)
