@@ -25,7 +25,7 @@ Arbeitsweise: Spalte **UI Vorschlag** je Signal festlegen (heute **nicht entschi
 
 - **Bemerkung:** Hinweise und Aliasnamen; eine Zeile je Signal, damit „UI Vorschlag“ je Signal entschieden werden kann.
 - **Richtung:** RX = von einem Steuergerät empfangen · TX = von der VCU gesendet · intern = in der VCU berechnet · Einst. = Einstellung über `/api/set` · Ausg. = Hardware-Ausgang der VCU · Diag. = Diagnose der VCU selbst. **gesp.** = im EEPROM gespeichert (VCU-REQ-020).
-- **Veraltet nach:** empfangene Werte gelten nach 500 ms ohne Botschaft als `stale`, 0x41D/0x41E nach 2,5 s (`rxTimeoutMs()`).
+- **Veraltet nach:** empfangene Werte gelten nach 5 × Zykluszeit ohne Botschaft als `stale`, mindestens 500 ms; praktisch 500 ms, 0x420 5 s (`rxTimeoutMs()`, VCU-DEC-006).
 - **UI heute:** wo die PWA den Wert heute tatsächlich anzeigt (`pwa/src/js/app.js`). Alte, nicht mehr erreichbare Konfigurationen (Bereich `sdu`, alte Zeilen der Seiten Vehicle, Ventilation und Stopwatch) zählen nicht.
   - Seiten: **Home** · **Fzg/Motor**, **Fzg/Akku**, **Fzg/Laden**, **Fzg/Fzg** (Seite Vehicle, Tabs Engine/Battery/Charger/Vehicle) · **Kühl** (Coolant) · **EFluss** (Energiefluss) · **Uhr/Trip**, **Uhr/Beschl**, **Uhr/Runde** (Stopwatch) · **Stil** (Porsche-Referenztest) · **[E]Cluster/…**, **[E]Adjust/…**, **[E]Signals/…** (nur Engineering-Modus).
   - Zusatz **(E)** = Zeile nur im Engineering-Modus.

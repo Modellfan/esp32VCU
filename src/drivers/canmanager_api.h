@@ -28,10 +28,11 @@ enum RxSource : uint8_t {
     RX_COUNT
 };
 
-// Timeout after which a value counts as stale. Draft: 500 ms for every message whose cycle
-// time is not documented; 1 Hz messages (TeensyBMS 0x41D/0x41E) get RX_TIMEOUT_SLOW_MS.
+// Timeout after which a value counts as stale (issue #32, VCU-DEC-006): 5 x the cycle time of
+// its message, at least RX_TIMEOUT_MS. Cycle times: DBC GenMsgCycleTime, else measured in
+// documentation/can_logs (canmanager_api.cpp, kRxTable).
 constexpr uint32_t RX_TIMEOUT_MS = 500;
-constexpr uint32_t RX_TIMEOUT_SLOW_MS = 2500;
+constexpr uint32_t RX_TIMEOUT_CYCLES = 5;
 uint32_t rxTimeoutMs(RxSource source);
 
 void rxMark(CanBus bus, uint32_t id);

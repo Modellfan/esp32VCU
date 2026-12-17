@@ -42,10 +42,10 @@ Status: `proposed` (Vorschlag), `accepted` (vom Nutzer bestätigt oder bestehend
 - **Geändert 2026-11-17 (Nutzer):** Bedienung in ECU > Emulation über eine Checkbox „Override“: aus = alle Werte berechnet und nur angezeigt (Ausschalten setzt alle vier Overrides auf `auto`); an = jeder Wert hat sein Menü. Kritische Temperaturen und „Reset to defaults“ liegen ebenfalls dort.
 
 ## VCU-DEC-006 – Gültigkeit über Empfangszeitpunkte
-- **Status:** accepted im Mechanismus (Vorschlag 4, Nutzer 2026-10-28); Zeitgrenze `proposed`
+- **Status:** accepted (Mechanismus Nutzer 2026-10-28, Zeitgrenze Nutzer 2026-12-17)
 - **Betroffene Requirements:** VCU-REQ-013
 - **Entscheidung:** Nach jeder erfolgreich dekodierten Botschaft wird ihr Empfangszeitpunkt gespeichert. Jedes Signal der Tabelle kennt seine Botschaft. `/api/live` listet veraltete oder nie empfangene Felder unter `stale` (Array). Nicht endliche Zahlen werden als `null` ausgegeben.
-- **Vorschlag (offen):** einheitlich 500 ms für alle Botschaften, bis die Zykluszeiten dokumentiert sind.
+- **Zeitgrenze (2026-12-17, Issue #32):** 5 × Zykluszeit der Botschaft, mindestens 500 ms. Zykluszeiten aus der DBC (`GenMsgCycleTime`), sonst gemessen (fahrt2, 2026-11-19): CAN1 10–100 ms, Umrichter, TeensyBMS 0x41A–0x41F, Zombie-Slave und DC/DC 100 ms (auch 0x41D/0x41E, früher als 1 Hz angenommen), 0x420 1000 ms. Ergebnis: 500 ms für alle, 0x420 5 s. Tabelle `kRxTable` in `src/drivers/canmanager_api.cpp`, Test `test_rx_timeouts`.
 - **Konsequenzen:** Die Werte bleiben für ältere Oberflächen unverändert im JSON; Oberflächen müssen `stale` auswerten, um „–“ zu zeigen (PWA seit 2026-12-16).
 - **Regel (2026-12-17, Review A-01, Issue #49):** Keine Anwendungsfunktion liest empfangene CAN-Werte ohne Frischeprüfung. Dafür gibt es je Quelle eine Funktion in `canmanager_api.h` (`sduPowerValid`, `sduTempsValid`, `absValid`, `clusterSpeedValid`, `odometerValid`, `zombieStatusValid`, `heaterStatusValid`); fehlt eine, wird sie dort ergänzt. Werte pro Frame (z. B. 0x420 über `energy_frames`) gelten als geprüft, weil sie nur beim Empfang verarbeitet werden. Stand 2026-12-17: alle Lesestellen in `src/app` und `src/drivers` geprüft.
 

@@ -8,6 +8,7 @@ Needs g++ on the PATH (WinLibs/MinGW on Windows). Tests:
   test_energy        0x420 decoding and trip energy counters incl. BMS restart (issue #46)
   test_fan           fan over-temperature protection in manual mode (review B-03)
   test_ecu_frames    0x280/0x289/0x298 bytes with default values unchanged (issue #53)
+  test_rx_timeouts   stale timeout per message: 5 x cycle time, at least 500 ms (issue #32)
 Exit code: number of failed tests.
 
 Windows: MinGW's linker cannot handle a space in its own install path (default-manifest.o),
@@ -35,6 +36,7 @@ TESTS = {
     "test_energy": ["comms/battery_messages.cpp"],
     "test_fan": ["drivers/coolant_fan_control.cpp"],
     "test_ecu_frames": ["comms/986_ecu_messages.cpp"],
+    "test_rx_timeouts": ["drivers/canmanager_api.cpp"],
 }
 
 

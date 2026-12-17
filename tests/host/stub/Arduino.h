@@ -13,3 +13,5 @@
 inline void pinMode(int, int) {}
 inline void digitalWrite(int, int) {}
 inline int digitalRead(int) { return 0; }
+// Defined by the test that needs it (test_rx_timeouts).
+uint32_t millis();

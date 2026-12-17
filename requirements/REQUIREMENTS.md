@@ -164,7 +164,7 @@ Die VCU ersetzt im elektrifizierten Porsche 986 das Verbrennungs-Motorsteuerger�
 - **Akzeptanz:** Gegeben der Umrichter-CAN ist getrennt; wenn 1 s vergeht; dann kennzeichnet `/api/live` alle `sdu_*`-Werte als ungültig, und die Oberfläche zeigt „–“ statt 0.
 - **Abhängigkeiten:** VCU-REQ-003, VCU-REQ-004
 - **Umsetzung:** Firmware umgesetzt 2026-10-28 (VCU-DEC-006): Empfangszeit je Botschaft, `stale`-Liste in `/api/live`, Zeitgrenze 500 ms (Entwurf). PWA seit 2026-11-17 (Nutzer): Jeder Wert in `stale` erscheint auf allen Seiten als „--“ mit Einheit (z. B. „-- V“), auch Ein/Aus- und Enum-Werte, nie als letzte Zahl oder 0; keine graue Durchstreichung mehr. Prüfstand 2026-11-17: ohne Umrichter zeigt Engine „-- kW/V/A/rpm/%“. Test `test_missing_values_show_dash`.
-- **Offen:** Zeitgrenze je Botschaft (Vorschlag: 3 × Zykluszeit, mindestens 300 ms) und Darstellung im JSON.
+- **Zeitgrenze (Nutzer 2026-12-17, Issue #32):** 5 × Zykluszeit, mindestens 500 ms (VCU-DEC-006).
 
 ### Netzwerk und Sicherheit
 
