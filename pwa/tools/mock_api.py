@@ -18,7 +18,6 @@ MOCK_LIVE = {
     "sta_connected": True,
     "sta_ssid": "Blacknet@Ueberlingen",
     "sta_ip": "192.168.178.64",
-    "wifi_signal": -54,
     "vehicle_speed_510": 87.4,
     "vref_kmh": 86.9,
     "prnd_pos": 3,
@@ -134,7 +133,6 @@ MOCK_LIVE = {
     "sdu_il2rms": 64.0,
     "sdu_boostcalc": 0.94,
     "sdu_fweakcalc": 96.0,
-    "cluster_activated": True,
     "cluster_needle_position": 118,
     "cluster_total_fuel_l": 7.214,
     "cluster_heatsink_temp_critical": False,
@@ -183,6 +181,17 @@ def load_signal_catalog() -> list[dict]:
 
 
 SIGNAL_CATALOG = load_signal_catalog()
+
+
+def firmware_live_keys() -> set[str]:
+    """Every field the firmware can send in /api/live (issue #51): the signal table plus the
+    fields buildLiveJson() adds itself (add*("name", ...)) and "stale"."""
+    try:
+        web = (FIRMWARE_SERVICES / "webinterface.cpp").read_text(encoding="utf-8")
+    except OSError:
+        return set()
+    extra = set(re.findall(r'add(?:Str|Bool|UInt)\("(\w+)"', web))
+    return {s["name"] for s in SIGNAL_CATALOG} | extra | {"stale"}
 
 
 def signal_defaults() -> dict:

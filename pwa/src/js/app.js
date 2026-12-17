@@ -4277,6 +4277,20 @@
     }
   });
 
+  // /api/live contract (issue #51): must match VCU_API_VERSION in src/services/webinterface.cpp.
+  const VCU_API_VERSION = 1;
+
+  function apiMismatch() {
+    const v = (state.live || {}).api_version;
+    return typeof v === "number" && v !== VCU_API_VERSION;
+  }
+
+  function firmwareText() {
+    const live = state.live || {};
+    const version = typeof live.fw_version === "string" ? live.fw_version : "--";
+    return apiMismatch() ? version + " (API " + live.api_version + ", Oberfläche erwartet " + VCU_API_VERSION + ")" : version;
+  }
+
   function networkPopoverMarkup(network) {
     if (!state.networkPopupOpen || !network) {
       return "";
@@ -4289,6 +4303,8 @@
         "<div><dt>Adresse</dt><dd>" + escapeHtml(network.address) + "</dd></div>" +
         "<div><dt>Netz</dt><dd>" + escapeHtml(network.net.trim() || "--") + "</dd></div>" +
         "<div><dt>Offline</dt><dd data-offline-cache>" + escapeHtml(offlineCacheText()) + "</dd></div>" +
+        "<div><dt>Firmware</dt><dd data-fw-version" + (apiMismatch() ? " class=\"is-offline\"" : "") + ">" +
+          escapeHtml(firmwareText()) + "</dd></div>" +
       "</dl>" +
       "<small>Tippen schliesst. Langer Druck: Engineering.</small>" +
     "</div>";
@@ -4317,7 +4333,7 @@
     });
     const simulateHostLost = state.section === "styleTest" && state.styleTestControls.simulateHostLost;
     const simulatePlugConnected = state.section === "styleTest" && state.styleTestControls.simulatePlugConnected;
-    if (state.error || simulateHostLost) {
+    if (state.error || simulateHostLost || apiMismatch()) {  // wrong firmware API: warning like offline (#51)
       topbarTime.classList.add("is-api-offline");
       topbarTime.classList.remove("is-plugged");
       let timeValue = topbarTime.querySelector(".topbar-time-value");
@@ -4651,18 +4667,11 @@
           "battery_contactor_state",
           "battery_positive_state", "battery_precharge_state", "battery_negative_closed",
           "battery_cm_dtc", "battery_positive_dtc", "battery_precharge_dtc",
-          "charge_power_kw",
-          "battery_power_kw",
           "battery_pack_power_kw",
-          "hv_power_kw",
           "sdu_udc",
           "sdu_idc",
           "sdu_uaux",
-          "battery_level",
-          "battery_percent",
-          "battery_soc",
-          "battery_soc_pct",
-          "battery_range_km"
+          "battery_soc_pct"
         ];
       }
       if (tab === "Charger") {
@@ -4687,9 +4696,7 @@
         "sdu_uptime",
         "vehicle_speed_510",
         "vref_kmh",
-        "battery_power_kw",
         "battery_pack_power_kw",
-        "hv_power_kw",
         "sdu_udc",
         "sdu_idc",
         "cluster_acceleration_run_time_s",
@@ -4704,14 +4711,9 @@
     }
     if (state.section === "styleTest") {
       return [
-        "battery_power_kw",
         "battery_pack_power_kw",
-        "hv_power_kw",
         "sdu_udc",
-        "sdu_idc",
-        "battery_level",
-        "battery_percent",
-        "battery_soc"
+        "sdu_idc"
       ];
     }
     return [];
@@ -4731,27 +4733,17 @@
       "ap_ssid",
       "ap_ip",
       "light_dimmer",            // night mode on every page
+      "fw_version", "api_version", // firmware/PWA contract (issue #51)
       "battery_charging_active", // plug icon in the top bar on every page
       "battery_charge_power_w",
       "battery_plug_connected"
     ].concat(OVERRIDE_KEYS);
     if (state.section === "home") {
       keys.push(
-        "battery_level",
-        "battery_percent",
-        "battery_soc",
         "battery_soc_pct",
-        "battery_range_km",
-        "battery_range_mi",
-        "charge_power_kw",
-        "battery_power_kw",
         "battery_pack_power_kw",
-        "hv_power_kw",
         "sdu_udc",
         "sdu_idc",
-        "charging_active",
-        "is_charging",
-        "charger_power_kw",
         "target_charge_pct",
         "ac_current_limit_a",
         "digital_pot_pct"
@@ -4760,12 +4752,7 @@
       keys.push("coolant_fan_level", "coolant_fan_low_output", "coolant_fan_high_output");
     } else if (state.section === "ventilation") {
       keys.push(
-        "sdu_idc",
-        "charging_active",
-        "is_charging",
-        "plug_connected",
-        "charger_connected",
-        "charge_port_connected"
+        "sdu_idc"
       );
       energyFlowLiveKeys(state.energyFlowLayout).forEach(function (key) {
         keys.push(key);

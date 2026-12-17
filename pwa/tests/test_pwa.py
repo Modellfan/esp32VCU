@@ -784,6 +784,63 @@ def test_contactor_detail_row(page, server, api):
     assert wait_until(lambda: "--" in row.inner_text(), 5), row.inner_text()
 
 
+def test_pwa_requests_only_firmware_fields(page, server, api):
+    """Issue #51 (review A-07): every field the PWA asks for in /api/live?fields= exists in the
+    firmware (signal table plus the fields webinterface.cpp adds). A renamed or removed firmware
+    field fails here instead of showing "--" in the car."""
+    import mock_api
+    known = mock_api.firmware_live_keys()
+    assert len(known) > 200, len(known)
+    requested = set()
+
+    def collect(request):
+        query = parse_qs(urlsplit(request.url).query)
+        for value in query.get("fields", []):
+            requested.update(f for f in value.split(",") if f)
+
+    page.on("request", lambda request: collect(request) if "/api/live" in request.url else None)
+    open_app(page, server)
+    for engineering in (False, True):
+        if engineering:
+            enable_engineering(page)
+        for section in SECTIONS:
+            if not page.evaluate(f"() => {{ const b = document.querySelector(\".l1-icon[data-section='{section}']\"); return !!b && !b.hidden; }}"):
+                continue
+            goto_section(page, section)
+            for tab in visible_tabs(page) or [None]:
+                if tab is not None:
+                    page.click(f".tab[data-tab-index='{tab}']")
+                page.wait_for_timeout(700)  # at least one poll with this view's fields
+    unknown = sorted(requested - known)
+    assert requested, "no fields= request seen"
+    assert not unknown, unknown
+
+
+def test_api_version_mismatch_warns(page, server, api):
+    """Issue #51: a firmware with another api_version marks the clock like a lost connection and the
+    network popup names the versions; the matching version does not."""
+    version = {"api": 1}
+
+    def patch(route):
+        response = route.fetch()
+        body = response.json()
+        body["api_version"] = version["api"]
+        body["fw_version"] = "0.1.0 Dec 17 2026"
+        route.fulfill(response=response, json=body)
+
+    page.route(re.compile(r"/api/live"), patch)
+    open_app(page, server)
+    page.wait_for_timeout(1200)
+    assert not is_offline_marked(page)
+    version["api"] = 2
+    assert wait_until(lambda: is_offline_marked(page), 5)
+    goto_section(page, "vehicle")  # the clock is shown on the vehicle pages, not on Home
+    page.click("#topbarTime")
+    page.wait_for_selector("[data-fw-version]")
+    text = page.locator("[data-fw-version]").inner_text()
+    assert "API 2" in text and "erwartet 1" in text, text
+
+
 def test_missing_values_show_dash(page, server, api):
     """VCU-REQ-013: values listed in "stale" show "--" with their unit, never the old number."""
     def add_stale(route):

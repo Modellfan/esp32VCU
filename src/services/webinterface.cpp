@@ -21,6 +21,7 @@
 #include "status_led.h"
 #include "params_lock.h"
 #include "persistence.h"
+#include "serial_console.h"  // APP_VERSION
 #include "trip_computer.h"
 #include "cluster_calc.h"
 #include "coolant_fan_control.h"
@@ -36,6 +37,9 @@
 namespace {
 
 constexpr size_t MAX_FIELDS = 256;
+// /api/live contract version (issue #51): raise when a field is renamed or removed; the PWA
+// checks it against VCU_API_VERSION in pwa/src/js/app.js.
+constexpr uint32_t VCU_API_VERSION = 1;
 constexpr uint16_t HTTP_PORT = 80;
 
 WebServer server(HTTP_PORT);
@@ -196,6 +200,10 @@ String buildLiveJson(const FieldFilter &filter, const String &extra) {
     addStr("sta_ssid", VCU_WIFI_HOME_SSID);
     addBool("sta_connected", staConnected);
     addStr("sta_ip", staConnected ? ipToString(WiFi.localIP()) : String(""));
+
+    // Version (issue #51): an offline cached PWA compares api_version with its own.
+    addStr("fw_version", String(APP_VERSION) + " " + __DATE__);
+    addUInt("api_version", VCU_API_VERSION);
 
     // Diagnostics (CAN manager settings and status: params::can in the signal table)
     addUInt("uptime_ms", now);
