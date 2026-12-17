@@ -126,6 +126,11 @@ void encodeTeslaSdu0x503(CANMessage &frame) {
     writeBitsLE(frame.data, 48, 16, clampUnsigned(roundToInt(params::tesla_sdu.angle / 0.1f), 0xFFFFU));
 }
 
+// Issue #47 (VCU-DEC-024): tmphs/tmpm are 8 bit unsigned, so frost (-5 degC) arrived as 251.
+// The inverter CAN map gets offset +40 (raw = degC + 40, -40..215 degC); this constant must
+// match it. Stays 0 until the map in the inverter is changed (eBoxster#62), then set to 40.
+constexpr int16_t SDU_TEMP_OFFSET_C = 0;
+
 // OpenInverter stm32-sine 0x504 - Direction, regen and thermal state
 bool decodeTeslaSdu0x504(const CANMessage &frame) {
     if (frame.id != 0x504 || frame.len < 8) {
@@ -135,8 +140,8 @@ bool decodeTeslaSdu0x504(const CANMessage &frame) {
     params::tesla_sdu.regenpreset = (uint8_t)readBitsLE(frame.data, 0, 8);
     params::tesla_sdu.seldir = (int8_t)readSigned(frame.data, 8, 8);
     params::tesla_sdu.rotordir = (int8_t)readSigned(frame.data, 16, 8);
-    params::tesla_sdu.tmphs = (uint8_t)readBitsLE(frame.data, 32, 8);
-    params::tesla_sdu.tmpm = (uint8_t)readBitsLE(frame.data, 40, 8);
+    params::tesla_sdu.tmphs = (int16_t)readBitsLE(frame.data, 32, 8) - SDU_TEMP_OFFSET_C;
+    params::tesla_sdu.tmpm = (int16_t)readBitsLE(frame.data, 40, 8) - SDU_TEMP_OFFSET_C;
     params::tesla_sdu.uaux = (float)readBitsLE(frame.data, 48, 16) * 0.1f;
     return true;
 }
@@ -146,8 +151,8 @@ void encodeTeslaSdu0x504(CANMessage &frame) {
     writeBitsLE(frame.data, 0, 8, params::tesla_sdu.regenpreset);
     writeBitsLE(frame.data, 8, 8, (uint8_t)params::tesla_sdu.seldir);
     writeBitsLE(frame.data, 16, 8, (uint8_t)params::tesla_sdu.rotordir);
-    writeBitsLE(frame.data, 32, 8, clampUnsigned(roundToInt(params::tesla_sdu.tmphs), 0xFFU));
-    writeBitsLE(frame.data, 40, 8, clampUnsigned(roundToInt(params::tesla_sdu.tmpm), 0xFFU));
+    writeBitsLE(frame.data, 32, 8, clampUnsigned(params::tesla_sdu.tmphs + SDU_TEMP_OFFSET_C, 0xFFU));
+    writeBitsLE(frame.data, 40, 8, clampUnsigned(params::tesla_sdu.tmpm + SDU_TEMP_OFFSET_C, 0xFFU));
     writeBitsLE(frame.data, 48, 16, clampUnsigned(roundToInt(params::tesla_sdu.uaux / 0.1f), 0xFFFFU));
 }
 

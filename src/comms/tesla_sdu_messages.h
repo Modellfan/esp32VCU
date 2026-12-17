@@ -34,8 +34,8 @@ struct TeslaSduSignals {
     int8_t seldir = 0;
     int8_t rotordir = 0;
 
-    uint8_t tmphs = 0;
-    uint8_t tmpm = 0;
+    int16_t tmphs = 0;  // degC; negative once the inverter sends with offset (SDU_TEMP_OFFSET_C)
+    int16_t tmpm = 0;
     float uaux = 0.0f;
 
     uint8_t pwmio = 0;

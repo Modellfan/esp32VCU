@@ -108,6 +108,8 @@ DLC: `8`
 | rotordir | 16 | 8 | Intel | S8 | 1 | 0 | DIRS | Rotor direction |
 | tmphs | 32 | 8 | Intel | U8 | 1 | 0 | degC | Heatsink temperature |
 | tmpm | 40 | 8 | Intel | U8 | 1 | 0 | degC | Motor temperature |
+
+Negative temperatures (issue #47, VCU-DEC-024): as U8 without offset, −5 °C arrives as 251. Planned: offset +40 in the inverter CAN map for `tmphs` and `tmpm` (raw = °C + 40, range −40…215 °C); the VCU then subtracts 40 (`SDU_TEMP_OFFSET_C` in `src/comms/tesla_sdu_messages.cpp`, today 0). Change both at the same time.
 | uaux | 48 | 16 | Intel | U16 | 0.1 | 0 | V | Auxiliary voltage |
 
 `DIRS` enum:

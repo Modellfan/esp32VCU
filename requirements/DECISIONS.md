@@ -173,3 +173,11 @@ Status: `proposed` (Vorschlag), `accepted` (vom Nutzer bestätigt oder bestehend
 - **Optionen:** A: `esp_http_server` aus ESP-IDF (im Framework, mehrere Verbindungen, WebSocket); B: ESPAsyncWebServer (Fremdbibliothek, SSE/WebSocket, Kompatibilitätsrisiko mit pioarduino); C: beibehalten.
 - **Entscheidung:** A. Eigener Server-Task auf Kern 0 mit der Priorität des Service-Tasks, höchstens 7 Verbindungen (die am längsten unbenutzte wird geschlossen), angefangene Anfragen brechen nach 2 s ab. Endpunkte, JSON und Header bleiben gleich. Danach (#56) schickt die VCU über WebSocket `/ws` die von der Seite angeforderten Felder im Takt der Seite; Abfrage über `/api/live` bleibt Rückfall, Sollwerte bleiben POST.
 - **Konsequenzen:** Der Service-Task hängt nicht mehr am HTTP-Verkehr. Handler laufen im Server-Task; gemeinsame Daten nur unter der Params-Sperre (wie bisher). Statische Dateien werden in 4-KB-Stücken (chunked) gesendet. Firmware rund 10 KB kleiner. Eine stumme Verbindung blockiert nichts mehr (Prüfstand 2026-12-17: `/api/live` mit 3 offenen leeren Verbindungen max. 194 ms); eine halb gesendete Anfrage hält den Server-Task bis zum 2-s-Timeout auf (vorher 5 s), weil der IDF-Server den Header blockierend liest.
+
+## VCU-DEC-024 – Negative Umrichter-Temperaturen über Offset in der CAN-Map
+- **Status:** accepted (Nutzer 2026-12-17, Issue #47); Umrichter noch nicht umgestellt
+- **Betroffene Requirements:** VCU-REQ-004, -008
+- **Kontext:** `tmphs` und `tmpm` (0x504) kommen als 8 bit ohne Vorzeichen. Bei Frost liest die VCU −5 °C als 251 °C: Kühlmittelwarnung und Lüfter Stufe 2. Ein vorzeichenbehaftetes Feld würde Werte über 127 °C abschneiden (Motor bis 160 °C).
+- **Optionen:** A: Offset +40 in der CAN-Map des Umrichters (libopeninv `AddSend(…, gain, offset)`), VCU zieht 40 ab; B: VCU deutet Rohwerte 216–255 als −40…−1 °C (nur VCU, setzt Zweierkomplement-Byte voraus); C: 16 bit.
+- **Entscheidung:** A. Bereich −40…215 °C, eindeutig dokumentiert.
+- **Konsequenzen:** Umrichter (CAN-Map, Firmware mit Offset-Unterstützung) und VCU (`SDU_TEMP_OFFSET_C` = 40) müssen gleichzeitig umgestellt werden; bis dahin bleibt der Offset 0 und das Frostproblem besteht. Die Werte sind in der VCU jetzt `int16_t` (in `/api/signals` Typ `i16`). Nachweis: Kaltstart-Mitschnitt (Fahrtest T14).
