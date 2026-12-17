@@ -1,11 +1,13 @@
 // Service layer: WiFi (access point + home network) and HTTP server.
-// Runs in its own task on core 0; reads params only through snapshots and writes
-// them only under the params lock, so it never delays the CAN task noticeably.
+// The service task (core 0) runs WiFi, GVRET, persistence, trip and LED; the HTTP server is
+// ESP-IDF esp_http_server with its own task on core 0 (issue #48, VCU-DEC-023): several
+// connections at once, a silent or slow client no longer blocks the others. Both read params
+// only through snapshots and write them only under the params lock.
 #include "webinterface.h"
 
 #include <FS.h>
 #include <SPIFFS.h>
-#include <WebServer.h>
+#include <esp_http_server.h>
 #include <WiFi.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
@@ -41,10 +43,15 @@ constexpr size_t MAX_FIELDS = 256;
 // checks it against VCU_API_VERSION in pwa/src/js/app.js.
 constexpr uint32_t VCU_API_VERSION = 1;
 constexpr uint16_t HTTP_PORT = 80;
+constexpr uint16_t HTTP_MAX_SOCKETS = 7;      // of CONFIG_LWIP_MAX_SOCKETS 16; oldest is purged
+constexpr uint16_t HTTP_RECV_TIMEOUT_S = 2;   // a started request that stalls is dropped after 2 s
+constexpr uint16_t HTTP_SEND_TIMEOUT_S = 3;
 
-WebServer server(HTTP_PORT);
+httpd_handle_t gServer = nullptr;
+uint8_t gWebPriority = 1;
 bool gFsOk = false;
-ParamsSnapshot gSnap;  // only used by the web task
+// Used only inside the server task (handlers run one after the other there).
+ParamsSnapshot gSnap;
 
 String ipToString(const IPAddress &ip) {
     return String(ip[0]) + "." + String(ip[1]) + "." + String(ip[2]) + "." + String(ip[3]);
@@ -240,15 +247,82 @@ const String &buildLiveJson(const FieldFilter &filter, const String &extra) {
         payload += stale;
         payload += ']';
     }
-    payload += extra;
+    // extra starts with ',' ("rejected"): drop it when fields= matched nothing ("{," is not JSON)
+    payload += payload.length() == 1 && extra.startsWith(",") ? extra.substring(1) : extra;
     payload += '}';
     return payload;
 }
 
-FieldFilter filterFromRequest() {
+// ---------------------------------------------------------------- request helpers
+
+// Decoded query arguments of a request, in order (application/x-www-form-urlencoded).
+struct Query {
+    std::vector<std::pair<String, String>> items;
+
+    const String *get(const char *key) const {
+        for (const auto &item : items) {
+            if (item.first == key) {
+                return &item.second;
+            }
+        }
+        return nullptr;
+    }
+};
+
+int hexValue(char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+
+String urlDecode(const char *p, size_t len) {
+    String out;
+    out.reserve(len);
+    for (size_t i = 0; i < len; i++) {
+        const char c = p[i];
+        if (c == '+') {
+            out += ' ';
+        } else if (c == '%' && i + 2 < len && hexValue(p[i + 1]) >= 0 && hexValue(p[i + 2]) >= 0) {
+            out += (char)(hexValue(p[i + 1]) * 16 + hexValue(p[i + 2]));
+            i += 2;
+        } else {
+            out += c;
+        }
+    }
+    return out;
+}
+
+Query parseQuery(httpd_req_t *req) {
+    Query q;
+    const char *p = strchr(req->uri, '?');
+    if (p == nullptr) {
+        return q;
+    }
+    p++;
+    while (*p) {
+        const char *end = strchr(p, '&');
+        const size_t len = end ? (size_t)(end - p) : strlen(p);
+        const char *eq = (const char *)memchr(p, '=', len);
+        if (len > 0) {
+            const size_t keyLen = eq ? (size_t)(eq - p) : len;
+            q.items.emplace_back(urlDecode(p, keyLen), eq ? urlDecode(eq + 1, len - keyLen - 1) : String());
+        }
+        p += len + (end ? 1 : 0);
+    }
+    return q;
+}
+
+// Path of the request without the query.
+String requestPath(httpd_req_t *req) {
+    const char *q = strchr(req->uri, '?');
+    return q ? String(req->uri).substring(0, q - req->uri) : String(req->uri);
+}
+
+FieldFilter filterFromQuery(const Query &query) {
     FieldFilter filter;
-    if (server.hasArg("fields")) {
-        filter.raw = server.arg("fields");
+    if (const String *fields = query.get("fields")) {
+        filter.raw = *fields;
         filter.active = filter.raw.length() > 0;
         if (filter.raw.length() > MAX_FIELDS * 48) {
             filter.raw = "";
@@ -261,13 +335,15 @@ FieldFilter filterFromRequest() {
     return filter;
 }
 
-void sendJson(int status, const String &body) {
-    server.sendHeader("Cache-Control", "no-store");
-    server.send(status, "application/json", body);
+esp_err_t sendJson(httpd_req_t *req, const char *status, const String &body) {
+    httpd_resp_set_status(req, status);
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    return httpd_resp_send(req, body.c_str(), body.length());
 }
 
-void sendLive(const String &extra = String()) {
-    sendJson(200, buildLiveJson(filterFromRequest(), extra));
+esp_err_t sendLive(httpd_req_t *req, const Query &query, const String &extra = String()) {
+    return sendJson(req, HTTPD_200, buildLiveJson(filterFromQuery(query), extra));
 }
 
 String rejectedJson(const String &rejected) {
@@ -341,11 +417,11 @@ bool setOverride(uint8_t flag, const String &text) {
 
 // ---------------------------------------------------------------- API handlers
 
-void handleLive() {
-    sendLive();
+esp_err_t handleLive(httpd_req_t *req) {
+    return sendLive(req, parseQuery(req));
 }
 
-void handleSignals() {
+esp_err_t handleSignals(httpd_req_t *req) {
     String body;
     body.reserve(kSignalCount * 80);
     body += "{\"timeout_ms\":";
@@ -369,16 +445,17 @@ void handleSignals() {
         body += '}';
     }
     body += "]}";
-    sendJson(200, body);
+    return sendJson(req, HTTPD_200, body);
 }
 
 // Write requests need POST plus this header: a foreign web page opened on a device in the
 // WLAN cannot set values with a plain link or image (review B-08).
-bool writeAllowed() {
-    if (server.header("X-VCU") == "1") {
+bool writeAllowed(httpd_req_t *req) {
+    char value[4] = {0};
+    if (httpd_req_get_hdr_value_str(req, "X-VCU", value, sizeof value) == ESP_OK && strcmp(value, "1") == 0) {
         return true;
     }
-    sendJson(403, "{\"error\":\"POST with header X-VCU: 1 required\"}");
+    sendJson(req, "403 Forbidden", "{\"error\":\"POST with header X-VCU: 1 required\"}");
     return false;
 }
 
@@ -389,17 +466,18 @@ void refreshOutputState() {
 }
 
 // /api/set: charging parameters, actuators and legacy ECU shortcuts.
-void handleSet() {
-    if (!writeAllowed()) {
-        return;
+esp_err_t handleSet(httpd_req_t *req) {
+    if (!writeAllowed(req)) {
+        return ESP_OK;
     }
+    const Query query = parseQuery(req);
     String rejected;
     bool outputs = false;
     {
         ParamsGuard guard;
-        for (int i = 0; i < server.args(); i++) {
-            const String key = server.argName(i);
-            const String value = server.arg(i);
+        for (const auto &item : query.items) {
+            const String &key = item.first;
+            const String &value = item.second;
             long level = 0;
             if (key == "fields") {
                 continue;
@@ -439,24 +517,25 @@ void handleSet() {
             refreshOutputState();
         }
     }
-    sendLive(rejectedJson(rejected));
+    return sendLive(req, query, rejectedJson(rejected));
 }
 
 // /api/set-ecu: every signal of the table marked writable.
-void handleSetEcu() {
-    if (!writeAllowed()) {
-        return;
+esp_err_t handleSetEcu(httpd_req_t *req) {
+    if (!writeAllowed(req)) {
+        return ESP_OK;
     }
+    const Query query = parseQuery(req);
     String rejected;
     bool outputs = false;
     {
         ParamsGuard guard;
-        for (int i = 0; i < server.args(); i++) {
-            const String key = server.argName(i);
+        for (const auto &item : query.items) {
+            const String &key = item.first;
             if (key == "fields") {
                 continue;
             }
-            const String value = server.arg(i);
+            const String &value = item.second;
             const SignalDef *def = findSignal(key.c_str());
             bool ok = false;
             if (def != nullptr && (def->flags & OVR_ANY)) {
@@ -483,7 +562,7 @@ void handleSetEcu() {
             refreshOutputState();
         }
     }
-    sendLive(rejectedJson(rejected));
+    return sendLive(req, query, rejectedJson(rejected));
 }
 
 // ---------------------------------------------------------------- static files (PWA)
@@ -501,8 +580,8 @@ const char *contentTypeFor(const String &path) {
     return "application/octet-stream";
 }
 
-// Serves pwa/dist from SPIFFS: x.js -> x.js.gz with Content-Encoding gzip.
-bool serveStaticFile(String path) {
+// Serves pwa/dist from SPIFFS: x.js -> x.js.gz with Content-Encoding gzip, in chunks.
+bool serveStaticFile(httpd_req_t *req, String path) {
     if (!gFsOk || path.indexOf("..") >= 0 || path.length() > 40) {
         return false;
     }
@@ -523,18 +602,45 @@ bool serveStaticFile(String path) {
     // Assets are referenced with a content hash (?v=...) by pwa/tools/build.py: cache them
     // for a year. index.html, sw.js and manifest.json must revalidate after an update.
     const bool shell = path.endsWith(".html") || path.endsWith("sw.js") || path.endsWith("manifest.json");
-    const char *cache = shell ? "no-cache" : server.hasArg("v") ? "public, max-age=31536000, immutable" : "max-age=300";
-    server.sendHeader("Cache-Control", cache);
-    server.streamFile(file, contentTypeFor(path));
+    const char *cache = shell ? "no-cache" : parseQuery(req).get("v") ? "public, max-age=31536000, immutable" : "max-age=300";
+    httpd_resp_set_type(req, contentTypeFor(path));
+    httpd_resp_set_hdr(req, "Cache-Control", cache);
+    if (stored.endsWith(".gz")) {
+        httpd_resp_set_hdr(req, "Content-Encoding", "gzip");
+    }
+    static char chunk[4096];  // server task only
+    bool ok = true;
+    for (;;) {
+        const size_t n = file.read((uint8_t *)chunk, sizeof chunk);
+        if (n == 0) {
+            break;
+        }
+        if (httpd_resp_send_chunk(req, chunk, n) != ESP_OK) {
+            ok = false;  // client gone: abort, the server closes the socket
+            break;
+        }
+    }
     file.close();
+    if (ok) {
+        httpd_resp_send_chunk(req, nullptr, 0);
+    }
     return true;
 }
 
-void handleNotFound() {
-    if (server.method() == HTTP_GET && serveStaticFile(server.uri())) {
-        return;
+// GET for every other path: PWA files from SPIFFS, else 404.
+esp_err_t handleStatic(httpd_req_t *req) {
+    if (serveStaticFile(req, requestPath(req))) {
+        return ESP_OK;
     }
-    server.send(404, "text/plain", "Not found");
+    httpd_resp_set_status(req, HTTPD_404);
+    httpd_resp_set_type(req, "text/plain");
+    return httpd_resp_send(req, "Not found", HTTPD_RESP_USE_STRLEN);
+}
+
+esp_err_t sendPage(httpd_req_t *req, const char *html) {
+    httpd_resp_set_type(req, "text/html");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-cache");
+    return httpd_resp_send(req, html, HTTPD_RESP_USE_STRLEN);
 }
 
 // ---------------------------------------------------------------- task
@@ -596,7 +702,6 @@ void webTask(void *) {
     bool ledOn = false;
     bool staWasConnected = false;
     for (;;) {
-        server.handleClient();
         gvretBridgeService();
         const uint32_t now = millis();
         persistenceService(now);
@@ -658,22 +763,34 @@ void startServer() {
     gFsOk = SPIFFS.begin(false);
     VCU_LOG("[WEB] SPIFFS %s\n", gFsOk ? "ok" : "FAILED (run uploadfs)");
 
-    server.on("/api/live", HTTP_GET, handleLive);
-    server.on("/api/signals", HTTP_GET, handleSignals);
-    server.on("/api/set", HTTP_POST, handleSet);  // POST + X-VCU header (review B-08)
-    server.on("/api/set-ecu", HTTP_POST, handleSetEcu);
-    const char *headers[] = {"X-VCU"};
-    server.collectHeaders(headers, 1);
-    server.on("/can", HTTP_GET, [] {  // CAN test page (can_page.h), independent of SPIFFS
-        server.sendHeader("Cache-Control", "no-cache");
-        server.send_P(200, "text/html", kCanPageHtml);
-    });
-    server.on("/io", HTTP_GET, [] {  // output test page (io_page.h)
-        server.sendHeader("Cache-Control", "no-cache");
-        server.send_P(200, "text/html", kIoPageHtml);
-    });
-    server.onNotFound(handleNotFound);
-    server.begin();
+    httpd_config_t config = HTTPD_DEFAULT_CONFIG();
+    config.server_port = HTTP_PORT;
+    config.core_id = 0;
+    config.task_priority = gWebPriority;
+    config.stack_size = 10240;
+    config.max_open_sockets = HTTP_MAX_SOCKETS;
+    config.lru_purge_enable = true;  // a new client closes the longest unused connection
+    config.recv_wait_timeout = HTTP_RECV_TIMEOUT_S;
+    config.send_wait_timeout = HTTP_SEND_TIMEOUT_S;
+    config.max_uri_handlers = 8;
+    config.uri_match_fn = httpd_uri_match_wildcard;
+    if (httpd_start(&gServer, &config) != ESP_OK) {
+        VCU_LOG("[WEB] HTTP server FAILED\n");
+        return;
+    }
+    // First match wins: the specific paths before the wildcard for the PWA files.
+    const httpd_uri_t handlers[] = {
+        {"/api/live", HTTP_GET, handleLive, nullptr},
+        {"/api/signals", HTTP_GET, handleSignals, nullptr},
+        {"/api/set", HTTP_POST, handleSet, nullptr},  // POST + X-VCU header (review B-08)
+        {"/api/set-ecu", HTTP_POST, handleSetEcu, nullptr},
+        {"/can", HTTP_GET, [](httpd_req_t *req) { return sendPage(req, kCanPageHtml); }, nullptr},  // can_page.h
+        {"/io", HTTP_GET, [](httpd_req_t *req) { return sendPage(req, kIoPageHtml); }, nullptr},    // io_page.h
+        {"/*", HTTP_GET, handleStatic, nullptr},
+    };
+    for (const httpd_uri_t &h : handlers) {
+        httpd_register_uri_handler(gServer, &h);
+    }
 }
 
 }  // namespace
@@ -703,5 +820,6 @@ void webinterfaceLogWifiScan() {
 }
 
 void webinterfaceBegin(uint8_t priority) {
+    gWebPriority = priority;
     xTaskCreatePinnedToCore(webTask, "vcu_web", 12288, nullptr, priority, nullptr, 0);
 }
