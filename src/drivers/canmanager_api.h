@@ -22,7 +22,7 @@ enum RxSource : uint8_t {
     RX_NONE = 0,  // value is produced by the VCU itself: always valid
     RX_VEH_1A0, RX_VEH_2A8, RX_VEH_4A1, RX_VEH_510, RX_VEH_520, RX_VEH_560, RX_VEH_440, RX_VEH_0C0,
     RX_SDU_500, RX_SDU_501, RX_SDU_502, RX_SDU_503, RX_SDU_504, RX_SDU_505, RX_SDU_506, RX_SDU_507, RX_SDU_508,
-    RX_BMS_41A, RX_BMS_41B, RX_BMS_41C, RX_BMS_41D, RX_BMS_41E, RX_BMS_41F,  // TeensyBMS (CAN0)
+    RX_BMS_41A, RX_BMS_41B, RX_BMS_41C, RX_BMS_41D, RX_BMS_41E, RX_BMS_41F, RX_BMS_420,  // TeensyBMS (CAN0)
     RX_ZS_437, RX_ZS_438, RX_ZS_439, RX_DCDC_210,               // Zombie-Slave, Tesla DC/DC (CAN0)
     RX_BATTERY,   // never marked: values not on CAN yet (plug connected)
     RX_COUNT

@@ -1,7 +1,7 @@
 // Trip computer (VCU-REQ-025): trip "since start" and trip "total" (kept in the EEPROM,
 // VCU-DEC-022). Distance from the cluster odometer (0x520 slot 0, +1 per km), driving time while
-// the ABS reference speed is above 1 km/h, energy from the TeensyBMS energy counters (eBoxster#58,
-// not on CAN yet: energy values are NaN = "--").
+// the ABS reference speed is above 1 km/h, energy from the TeensyBMS energy counters 0x420 (issue
+// #46; NaN = "--" until a frame was received; not counted while the Zombie-Slave reports CHARGE).
 #ifndef TRIP_COMPUTER_H
 #define TRIP_COMPUTER_H
 

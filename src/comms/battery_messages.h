@@ -52,6 +52,10 @@ struct BatterySignals {
     bool positive_feedback = false;
     bool precharge_feedback = false;
     bool positive_can_open = false;
+    // TeensyBMS 0x420 TeensyBMS_EnergyCounters (issue #46): 1 Hz, counters since BMS start, 0.01 kWh
+    uint32_t energy_discharged_cwh = 0;  // uint24, from the battery
+    uint32_t energy_charged_cwh = 0;     // uint24, charger + recuperation
+    uint32_t energy_frames = 0;          // +1 per valid frame (the trip computer takes each frame once)
     // Zombie-Slave 0x437
     uint8_t vehicle_state = 0;         // 0 SLEEP .. 4 READY, 6 DRIVE, 7 CHARGE, 8 ERROR, 9 LIMP_HOME
     bool force_shutdown = false;

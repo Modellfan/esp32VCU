@@ -229,6 +229,8 @@ const SignalDef kSignals[] = {
     SIG("battery_positive_feedback", G_BATTERY, params::BatterySignals, positive_feedback, F_BOOL, 0, RX_BMS_41F, 0),
     SIG("battery_precharge_feedback", G_BATTERY, params::BatterySignals, precharge_feedback, F_BOOL, 0, RX_BMS_41F, 0),
     SIG("battery_positive_can_open", G_BATTERY, params::BatterySignals, positive_can_open, F_BOOL, 0, RX_BMS_41F, 0),
+    SIG("battery_energy_discharged_cwh", G_BATTERY, params::BatterySignals, energy_discharged_cwh, F_UINT, 0, RX_BMS_420, 0),
+    SIG("battery_energy_charged_cwh", G_BATTERY, params::BatterySignals, energy_charged_cwh, F_UINT, 0, RX_BMS_420, 0),
     SIG("battery_dtc_flags", G_BATTERY, params::BatterySignals, dtc_flags, F_UINT, 0, RX_BMS_41C, 0),
     SIG("battery_soc_pct", G_BATTERY, params::BatterySignals, soc_pct, F_NUM, 1, RX_BMS_41D, 0),
     SIG("battery_soh_pct", G_BATTERY, params::BatterySignals, soh_pct, F_NUM, 1, RX_BMS_41D, 0),

@@ -339,6 +339,7 @@ Decoder `src/comms/battery_messages.cpp`; Frames mit falscher CRC werden verworf
 | `battery_max_charge_a` | Laden | A | RX | – | Fzg/Akku |  | Strombegrenzung Entladen/Laden |
 | `battery_contactor_state` | Schützzustand | enum | RX | – | Fzg/Akku |  |  |
 | `battery_cm_state`, `battery_cm_dtc`, `battery_precharge_strategy`, `battery_positive_state`, `battery_positive_dtc`, `battery_precharge_state`, `battery_precharge_dtc`, `battery_negative_closed`, `battery_contactor_supply_ok`, `battery_positive_feedback`, `battery_precharge_feedback`, `battery_positive_can_open` | Schützdiagnose TeensyBMS 0x41F (DLC 8, 100 ms, ohne Zähler/CRC) | – | RX | Battery: Zeile „Contactor detail“ (+, Vorladen, −, erster DTC); Rest [E]Battery | – |  | Issue #2 |
+| `battery_energy_discharged_cwh`, `battery_energy_charged_cwh` | Energiezähler TeensyBMS 0x420 seit BMS-Start (entnommen; geladen inkl. Reku), 1 Hz, CRC | 0,01 kWh | RX | [E]Battery; Uhr/Trip (Differenzen) | – |  | Issue #46 |
 | `battery_dtc_flags` | BMS-Fehlerflags | Bits | RX | – | Home (Warnung), Fzg/Akku |  |  |
 
 #### 0x41D TeensyBMS_SocSoh · Sender TeensyBMS

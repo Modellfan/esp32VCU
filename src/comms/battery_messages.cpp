@@ -90,6 +90,12 @@ bool decodeBattery(const CANMessage &frame) {
             b.remaining_time_s = u16(d, 2);
             b.remaining_energy_kwh = u16(d, 4) * 0.001f;
             return true;
+        case 0x420:  // TeensyBMS_EnergyCounters (CRC like 0x41A..0x41E, counter not checked, VCU-DEC-018)
+            if (!crcOk(frame)) return false;
+            b.energy_discharged_cwh = (uint32_t)d[0] | ((uint32_t)d[1] << 8) | ((uint32_t)d[2] << 16);
+            b.energy_charged_cwh = (uint32_t)d[3] | ((uint32_t)d[4] << 8) | ((uint32_t)d[5] << 16);
+            b.energy_frames++;
+            return true;
         case 0x41F:  // BMS_CONTACTOR_TELEMETRY (no counter, no CRC)
             if (frame.len < 8) return false;
             b.cm_state = d[0];
