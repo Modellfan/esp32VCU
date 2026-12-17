@@ -43,6 +43,9 @@
 // CAN receive: decode, mark the reception time, mirror to GVRET.
 //---------------------------------------------------------------------------
 // Frames per bus and call: params::can.rx_budget_per_bus; the rest waits for the next call.
+// Issue #50 (review A-05): the SPI/TWAI read runs without the params lock; only decoding and the
+// reception time take it, per frame. The ECU task waits for at most one decode, not for up to
+// 4 x 32 reads. canCountRx() and gvretBridgeObserve() are thread-safe on their own.
 
 // CAN1: Porsche 986 vehicle messages
 void pollVehicleCAN() {
@@ -50,8 +53,11 @@ void pollVehicleCAN() {
     for (int budget = params::can.rx_budget_per_bus; budget > 0 && can1.available(); budget--) {
         can1.receive(frame);
         canCountRx(1);
-        if (decode986Vehicle(frame)) {
-            rxMark(BUS_VEHICLE, frame.id);
+        {
+            ParamsGuard guard;
+            if (decode986Vehicle(frame)) {
+                rxMark(BUS_VEHICLE, frame.id);
+            }
         }
         gvretBridgeObserve(frame, GVRET_BUS_CAN1);
     }
@@ -63,8 +69,11 @@ void pollTeslaCAN() {
     for (int budget = params::can.rx_budget_per_bus; budget > 0 && can2.available(); budget--) {
         can2.receive(frame);
         canCountRx(2);
-        if (decodeTeslaSdu(frame)) {
-            rxMark(BUS_DRIVE, frame.id);
+        {
+            ParamsGuard guard;
+            if (decodeTeslaSdu(frame)) {
+                rxMark(BUS_DRIVE, frame.id);
+            }
         }
         gvretBridgeObserve(frame, GVRET_BUS_CAN2);
     }
@@ -75,8 +84,11 @@ void pollBatteryCAN() {
     CANMessage frame;
     for (int budget = params::can.rx_budget_per_bus; budget > 0 && can0Receive(frame); budget--) {
         canCountRx(0);
-        if (decodeBattery(frame)) {
-            rxMark(BUS_BATTERY, frame.id);
+        {
+            ParamsGuard guard;
+            if (decodeBattery(frame)) {
+                rxMark(BUS_BATTERY, frame.id);
+            }
         }
         gvretBridgeObserve(frame, GVRET_BUS_CAN0);
     }
@@ -206,13 +218,10 @@ void loop() {
     static uint32_t lastErrors = 0;
     static uint32_t lastPanel = 0;
     const uint32_t nowMs = millis();
-    {
-        ParamsGuard guard;
-        pollVehicleCAN();
-        pollTeslaCAN();
-        pollBatteryCAN();
-        pollSpareCAN();
-    }
+    pollVehicleCAN();  // each takes the params lock per decoded frame (issue #50)
+    pollTeslaCAN();
+    pollBatteryCAN();
+    pollSpareCAN();
     if (nowMs - lastPanel >= PANEL_PERIOD_MS) {  // panel buttons and LEDs (VCU-REQ-024)
         lastPanel = nowMs;
         ParamsGuard guard;
