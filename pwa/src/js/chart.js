@@ -164,6 +164,11 @@
   }
 
   function bindMetricChartPointer(canvas) {
+    // the canvas survives renders since issue #55 (DOM patch): bind once (property, not attribute)
+    if (canvas.vcuPointerBound) {
+      return;
+    }
+    canvas.vcuPointerBound = true;
     canvas.addEventListener("pointerdown", function (event) {
       canvas.setPointerCapture(event.pointerId);
       setChartHoverFromPointer(event);

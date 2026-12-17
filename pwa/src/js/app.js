@@ -1318,6 +1318,59 @@
     return energyflowPage.energyFlowMarkup.apply(null, arguments);
   }
 
+  // Issue #55 (review P-05): apply new markup by changing only what differs. Same text: nothing;
+  // same structure: changed text and attributes only; different structure: that subtree is
+  // replaced. Images, the chart canvas and pressed states survive the 250 ms poll.
+  function patchChildren(target, source) {
+    const oldNodes = target.childNodes;
+    const newNodes = source.childNodes;
+    if (oldNodes.length !== newNodes.length) {
+      target.replaceChildren.apply(target, Array.prototype.slice.call(newNodes));
+      return;
+    }
+    for (let i = newNodes.length - 1; i >= 0; i -= 1) {
+      patchNode(oldNodes[i], newNodes[i]);
+    }
+  }
+
+  function patchNode(oldNode, newNode) {
+    if (oldNode.nodeType !== newNode.nodeType || oldNode.nodeName !== newNode.nodeName) {
+      oldNode.replaceWith(newNode);
+      return;
+    }
+    if (oldNode.nodeType !== 1) {  // text or comment
+      if (oldNode.nodeValue !== newNode.nodeValue) {
+        oldNode.nodeValue = newNode.nodeValue;
+      }
+      return;
+    }
+    const oldAttrs = oldNode.attributes;
+    for (let i = oldAttrs.length - 1; i >= 0; i -= 1) {
+      if (!newNode.hasAttribute(oldAttrs[i].name)) {
+        oldNode.removeAttribute(oldAttrs[i].name);
+      }
+    }
+    const newAttrs = newNode.attributes;
+    for (let i = 0; i < newAttrs.length; i += 1) {
+      if (oldNode.getAttribute(newAttrs[i].name) !== newAttrs[i].value) {
+        oldNode.setAttribute(newAttrs[i].name, newAttrs[i].value);
+      }
+    }
+    patchChildren(oldNode, newNode);
+  }
+
+  let lastStageHtml = "";
+
+  function patchStage(container, html) {
+    if (html === lastStageHtml && container.firstChild) {
+      return;
+    }
+    lastStageHtml = html;
+    const template = document.createElement("template");
+    template.innerHTML = html;
+    patchChildren(container, template.content);
+  }
+
   function renderStyleTestStage() {
     if (!styleTestStage) {
       return;
@@ -1340,11 +1393,11 @@
       ? porscheStopwatchMarkup()
       : "";
     const genericChart = state.chart.tile && state.chart.tile.generic ? porscheStyleChartMarkup(state.chart.tile, "is-full") : "";
-    styleTestStage.innerHTML =
+    patchStage(styleTestStage,
       "<div class=\"pt-shell\">" +
         content +
         genericChart +
-      "</div>";
+      "</div>");
     const chartCanvas = document.getElementById("metricChartCanvas");
     if (chartCanvas && state.chart.tile && state.chart.tile.source === "styleTest") {
       bindMetricChartPointer(chartCanvas);

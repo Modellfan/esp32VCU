@@ -698,6 +698,30 @@ def test_selected_direction_in_vehicle_view(page, server, api):
         assert text in row.inner_text(), (raw, row.inner_text())
 
 
+def test_porsche_stage_patches_instead_of_rebuilding(page, server, api):
+    """Issue #55 (review P-05): the Porsche stage applies a poll by changing only what differs.
+    A row stays the same DOM element while its value text follows the live data."""
+    seldir = {"value": -1}
+
+    def set_seldir(route):
+        response = route.fetch()
+        body = response.json()
+        body["sdu_seldir"] = seldir["value"]
+        route.fulfill(response=response, json=body)
+
+    page.route(re.compile(r"/api/live"), set_seldir)
+    open_app(page, server)
+    goto_section(page, "vehicle")
+    row = page.locator(".pt-row:has-text('Selected direction')")
+    row.wait_for()
+    row.evaluate("el => { window.__keptRow = el; }")
+    for raw, text in [(1, "Reverse"), (0, "Neutral")]:
+        seldir["value"] = raw
+        page.wait_for_timeout(1500)
+        assert text in row.inner_text(), (raw, row.inner_text())
+        assert page.evaluate("document.contains(window.__keptRow)")
+
+
 def test_vehicle_tab_shows_driving_data_only(page, server, api):
     """Issue #35: the Vehicle tab shows outside temperature plus driving data; gear, indicators,
     PSM lamp, handbrake, brake light and light dimmer only in engineering mode."""
