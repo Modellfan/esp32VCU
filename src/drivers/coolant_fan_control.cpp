@@ -53,6 +53,12 @@ void coolantFanAutoUpdate(uint32_t nowMs) {
                                     f.fan_level_auto);
     f.fan_level_manual = clampLevel(f.fan_level_manual);
     f.fan_level = f.fan_mode == params::FAN_MODE_AUTO ? f.fan_level_auto : f.fan_level_manual;
+    // Review B-03: manual mode keeps an over-temperature protection. With fresh inverter data at
+    // the stage-2 threshold the fan runs at stage 2 whatever the manual level (without data the
+    // manual level stays, so the outputs can be tested on the bench).
+    if (f.fan_mode != params::FAN_MODE_AUTO && fresh && f.fan_level_auto >= 2U) {
+        f.fan_level = 2U;
+    }
 }
 
 void coolantFanBegin() {

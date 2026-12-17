@@ -166,6 +166,7 @@ void ecuTask(void *) {
 // Setup and Loop
 //---------------------------------------------------------------------------
 void setup() {
+    Serial.setTxBufferSize(4096);       // review P-07: GVRET output does not block on a slow PC
     Serial.begin(board::SERIAL_BAUD);  // UART0: text log, GVRET after 0xE7
 #if VCU_LOG_ENABLED
     vcuLogBegin();

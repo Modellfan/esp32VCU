@@ -110,6 +110,7 @@ Die VCU ersetzt im elektrifizierten Porsche 986 das Verbrennungs-Motorsteuerger�
 - **Offen:** Schalt- und Hysteresewerte.
 - **Geändert 2026-12-16 (Nutzer):** DOUT1/2 bekommen die Kontroll-LEDs der Bedientaster (VCU-REQ-024, VCU-DEC-021). Neue Lüfterausgänge sind noch nicht festgelegt; bis dahin sind die Lüfterausgänge abgeschaltet.
 - **Offen:** Ausgänge für Stufe 1/2 (DOUT3 teilt GPIO48 mit der Status-LED, DOUT4/5 GPIO37/39 mit dem EEPROM, DOUT7/8 ohne MOSFET-Modul auf der Platine).
+- **Übertemperaturschutz im Handbetrieb (Review B-03, 2026-12-17):** Melden frische Umrichterdaten die Schwelle für Stufe 2 (Motor ≥ 110 °C oder Kühlkörper ≥ 65 °C, Entwurfswerte), läuft der Lüfter auch im Handbetrieb auf Stufe 2; ohne Umrichterdaten gilt die Handstufe (Prüfstand). PC-Test `coolant_fan_control.cpp`: 6/6 Fälle.
 
 ### VCU-REQ-009 – Digitales Potentiometer
 - **Typ:** funktional
