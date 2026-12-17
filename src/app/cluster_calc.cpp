@@ -53,7 +53,7 @@
 
 // Fuel simulation for MO5 consumption.
 #define FUEL_STEP_UL 500U
-#define FUEL_MAX_L 20.0f
+#define FUEL_MAX_L 60.0f  // user 2026-12-17 (issues #24, #42): simulation up to 60 l, about 1 h
 #define FUEL_SLICE_MS 30U  // fuel simulation step, independent of the ECU task period
 #define NUM_FUEL_OVERFLOW_FLAG 5U
 #define MO5_VERBRAUCH_MAX 0x7FFFU

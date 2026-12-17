@@ -81,9 +81,9 @@ Die VCU ersetzt im elektrifizierten Porsche 986 das Verbrennungs-Motorsteuerger�
 - **Anforderung:** Die VCU muss im MO5-Verbrauchssignal den tatsächlichen Energieverbrauch des Antriebs abbilden, sodass der Bordcomputer einen echten Verbrauch anzeigt. Im Stand ohne Leistungsabgabe steigt der Zähler nicht.
 - **Akzeptanz:** Gegeben die Kombiinstrument-Anpassung ist aktiv; wenn eine Strecke mit bekannter Antriebsenergie (aus `sdu_udc` × `sdu_idc`) gefahren wird; dann entspricht der Verbrauch im Bordcomputer dieser Energie nach dem festgelegten Umrechnungsfaktor (± 5 %), und im Stand bleibt der Zählerstand gleich.
 - **Abhängigkeiten:** VCU-REQ-005
-- **Umsetzung:** vorhanden als Simulation: der Zähler steigt bei aktiver Anpassung unabhängig vom Fahrzustand um 0,5 ml alle 30 ms bis 20 l (`src/app/cluster_calc.cpp`).
+- **Umsetzung:** Simulation: der Zähler steigt unabhängig vom Fahrzustand um 0,5 ml alle 30 ms (60 l/h) bis 60 l, danach steht 0x4E0 still bis zum Neustart (`src/app/cluster_calc.cpp`; bis 2026-12-17 20 l).
 - **Nutzerentscheidung 2026-10-28:** echten Verbrauch zeigen. Die heutige Simulation erfüllt das nicht.
-- **Offen:** Umrechnungsfaktor (z. B. 1 kWh = 1 l oder Benzinäquivalent 8,9 kWh = 1 l); ob Rekuperation abgezogen wird.
+- **Nutzerentscheidung 2026-12-17 (Issues #24, #42):** Simulation bleibt, Grenze 60 l statt 20 l. Echter Verbrauch (Vorschlag: BMS-Energiezähler 0x420, 1 kWh = 1 l, netto) vorerst nicht.
 
 ### VCU-REQ-007 – Beschleunigungsmessung
 - **Typ:** funktional
