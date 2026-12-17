@@ -83,7 +83,22 @@ void appendNumber(String &out, double value, uint8_t decimals) {
         out += "null";  // never emit nan/inf: they are not valid JSON
         return;
     }
-    out += String(value, (unsigned int)decimals);
+    // Review P-02 (#54): formatted on the stack, no temporary String per number.
+    char buf[32];
+    snprintf(buf, sizeof buf, "%.*f", (int)decimals, value);
+    out += buf;
+}
+
+void appendUnsigned(String &out, unsigned long value) {
+    char buf[12];
+    snprintf(buf, sizeof buf, "%lu", value);
+    out += buf;
+}
+
+void appendSigned(String &out, long value) {
+    char buf[12];
+    snprintf(buf, sizeof buf, "%ld", value);
+    out += buf;
 }
 
 // fields= of /api/live: comma separated names; a name ending in '*' is a prefix ("can*").
@@ -135,21 +150,29 @@ void appendSignalValue(String &out, const SignalDef &def, const uint8_t *base) {
     const double value = readSignal(def, base);
     switch (def.format) {
         case F_BOOL: out += value != 0.0 ? "true" : "false"; break;
-        case F_INT: out += String((long)lround(value)); break;
-        case F_UINT: out += String((unsigned long)(value < 0 ? 0 : lround(value))); break;
+        case F_INT: appendSigned(out, (long)lround(value)); break;
+        case F_UINT: appendUnsigned(out, (unsigned long)(value < 0 ? 0 : lround(value))); break;
         case F_NUM:
         default: appendNumber(out, value, def.decimals); break;
     }
 }
 
-String buildLiveJson(const FieldFilter &filter, const String &extra) {
+// Review P-02 (#54): one buffer for the whole answer, reserved once and reused (web task only),
+// so the heap is not split into 11 KB pieces at 4 requests per second.
+String gJson;
+String gStale;
+
+const String &buildLiveJson(const FieldFilter &filter, const String &extra) {
     takeSnapshot(gSnap);
     const uint32_t now = millis();
-    String payload;
-    payload.reserve(11000);
+    String &payload = gJson;
+    payload.remove(0);
+    payload.reserve(12288);
     payload += '{';
 
-    String stale;
+    String &stale = gStale;
+    stale.remove(0);
+    stale.reserve(4096);
     for (size_t i = 0; i < kSignalCount; i++) {
         const SignalDef &def = kSignals[i];
         if (!filter.wantsSignal(i)) {
@@ -184,7 +207,7 @@ String buildLiveJson(const FieldFilter &filter, const String &extra) {
     auto addUInt = [&](const char *key, uint32_t value) {
         if (filter.wants(key)) {
             appendKey(payload, key);
-            payload += String((unsigned long)value);
+            appendUnsigned(payload, value);
         }
     };
 
