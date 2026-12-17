@@ -6,6 +6,15 @@ EcuSignals ecu;
 EcuOverrides ecu_override;
 }
 
+namespace {
+// Standard bits the original ECU always sends as 1 (bit positions LE, see DBC).
+constexpr uint8_t kStandard280OneBits[] = {8, 11, 13, 14, 32, 37, 38, 50, 52, 54, 58, 59, 60};
+constexpr uint8_t kStandard298OneBits[] = {8, 16, 21, 22, 24, 32, 34, 35, 36, 37, 38};
+// 0x289 byte 0: this sequence, each value for 4 frames.
+constexpr uint8_t kStandard289Byte0Sequence[] = {0x00, 0x40, 0x80, 0xF3};
+constexpr uint8_t kStandard289FramesPerStep = 4;
+}  // namespace
+
 // 0x280 Engine_1 (ECU) - nominal time slice: 30 ms
 bool decode986Ecu0x280(const CANMessage &frame) {
     if (frame.id != 0x280 || frame.len < 8) {
@@ -37,9 +46,8 @@ void encode986Ecu0x280(CANMessage &frame) {
     writeBitsLE(frame.data, 32, 8, rawPedal1);
     writeBitsLE(frame.data, 56, 8, rawPedal2);
 
-    // Enforce standard fixed bit pattern from struct defaults.
-    for (uint8_t i = 0; i < params::ecu.standard_280_force_one_count && i < 13; i++) {
-        writeBitsLE(frame.data, params::ecu.standard_280_force_one_bits[i], 1, 1U);
+    for (const uint8_t bit : kStandard280OneBits) {
+        writeBitsLE(frame.data, bit, 1, 1U);
     }
 }
 
@@ -95,18 +103,11 @@ void encode986Ecu0x289(CANMessage &frame) {
         frame.data[i] = 0;
     }
 
-    // Standard byte-0 sequence from struct defaults.
-    uint8_t sequenceLen = params::ecu.standard_289_byte0_sequence_len;
-    if (sequenceLen == 0 || sequenceLen > 4) {
-        sequenceLen = 4;
-    }
-    uint8_t framesPerStep = params::ecu.standard_289_frames_per_step;
-    if (framesPerStep == 0) {
-        framesPerStep = 1;
-    }
-    const uint8_t sequenceIndex = (uint8_t)((params::ecu.standard_289_frame_counter / framesPerStep) % sequenceLen);
-    const uint8_t rawByte0 = params::ecu.standard_289_byte0_sequence[sequenceIndex];
-    params::ecu.standard_289_frame_counter++;
+    // Standard byte-0 sequence; the frame counter belongs to this encoder (ECU task only).
+    static uint32_t frameCounter = 0;
+    constexpr uint32_t sequenceLen = sizeof(kStandard289Byte0Sequence);
+    const uint8_t rawByte0 = kStandard289Byte0Sequence[(frameCounter / kStandard289FramesPerStep) % sequenceLen];
+    frameCounter++;
 
     const uint8_t rawMuxPayload = (uint8_t)(rawByte0 & 0x3FU);
     const uint8_t rawMuxSelector = (uint8_t)((rawByte0 >> 6U) & 0x03U);
@@ -182,9 +183,8 @@ void encode986Ecu0x298(CANMessage &frame) {
     writeBitsLE(frame.data, 40, 8, rawBaro);
     writeBitsLE(frame.data, 56, 8, params::ecu.vehicle_speed_298_raw);
 
-    // Enforce standard fixed bit pattern from struct defaults.
-    for (uint8_t i = 0; i < params::ecu.standard_298_force_one_count && i < 11; i++) {
-        writeBitsLE(frame.data, params::ecu.standard_298_force_one_bits[i], 1, 1U);
+    for (const uint8_t bit : kStandard298OneBits) {
+        writeBitsLE(frame.data, bit, 1, 1U);
     }
 }
 

@@ -36,7 +36,8 @@
     X(G_CAN, CanManagerSignals, can)
 
 #define SIGNAL_GROUP_ID(id, Type, name) id,
-enum SigGroup : uint8_t { SIGNAL_GROUPS(SIGNAL_GROUP_ID) G_GROUP_COUNT };
+// G_CAN_CFG: compile-time constants (params::can_cfg), read directly, not part of the snapshot.
+enum SigGroup : uint8_t { SIGNAL_GROUPS(SIGNAL_GROUP_ID) G_CAN_CFG, G_GROUP_COUNT };
 #undef SIGNAL_GROUP_ID
 enum SigStorage : uint8_t { S_BOOL, S_U8, S_I8, S_U16, S_I16, S_U32, S_I32, S_F32 };
 enum SigFormat : uint8_t { F_NUM, F_INT, F_UINT, F_BOOL };

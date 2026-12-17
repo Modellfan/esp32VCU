@@ -279,19 +279,19 @@ const SignalDef kSignals[] = {
     SIG("trip_total_energy_net_kwh", G_TRIP, params::TripSignals, trip_total_energy_net_kwh, F_NUM, 2, RX_NONE, 0),
     SIG("trip_total_energy_regen_kwh", G_TRIP, params::TripSignals, trip_total_energy_regen_kwh, F_NUM, 2, RX_NONE, 0),
     SIG("trip_total_consumption_kwh_100km", G_TRIP, params::TripSignals, trip_total_consumption_kwh_100km, F_NUM, 1, RX_NONE, 0),
-    // CAN manager settings and status (params::can, src/drivers/canmanager_api.h)
-    SIG("can_bitrate", G_CAN, params::CanManagerSignals, bitrate, F_UINT, 0, RX_NONE, 0),
-    SIG("can_spi_clock_hz", G_CAN, params::CanManagerSignals, spi_clock_hz, F_UINT, 0, RX_NONE, 0),
-    SIG("can_mcp2515_quartz_hz", G_CAN, params::CanManagerSignals, mcp2515_quartz_hz, F_UINT, 0, RX_NONE, 0),
-    SIG("can_mcp2515_rx_buffer", G_CAN, params::CanManagerSignals, mcp2515_rx_buffer, F_UINT, 0, RX_NONE, 0),
-    SIG("can_mcp2515_tx_buffer", G_CAN, params::CanManagerSignals, mcp2515_tx_buffer, F_UINT, 0, RX_NONE, 0),
-    SIG("can_can0_rx_buffer", G_CAN, params::CanManagerSignals, can0_rx_buffer, F_UINT, 0, RX_NONE, 0),
-    SIG("can_can0_tx_buffer", G_CAN, params::CanManagerSignals, can0_tx_buffer, F_UINT, 0, RX_NONE, 0),
-    SIG("can_rx_budget_per_bus", G_CAN, params::CanManagerSignals, rx_budget_per_bus, F_UINT, 0, RX_NONE, 0),
-    SIG("can_ecu_period_ms", G_CAN, params::CanManagerSignals, ecu_period_ms, F_UINT, 0, RX_NONE, 0),
-    SIG("can_error_refresh_ms", G_CAN, params::CanManagerSignals, error_refresh_ms, F_UINT, 0, RX_NONE, 0),
-    SIG("can_ecu_task_priority", G_CAN, params::CanManagerSignals, ecu_task_priority, F_UINT, 0, RX_NONE, 0),
-    SIG("can_web_task_priority", G_CAN, params::CanManagerSignals, web_task_priority, F_UINT, 0, RX_NONE, 0),
+    // CAN manager settings (params::can_cfg, constant) and status (params::can), src/drivers/canmanager_api.h
+    SIG("can_bitrate", G_CAN_CFG, params::CanConfig, bitrate, F_UINT, 0, RX_NONE, 0),
+    SIG("can_spi_clock_hz", G_CAN_CFG, params::CanConfig, spi_clock_hz, F_UINT, 0, RX_NONE, 0),
+    SIG("can_mcp2515_quartz_hz", G_CAN_CFG, params::CanConfig, mcp2515_quartz_hz, F_UINT, 0, RX_NONE, 0),
+    SIG("can_mcp2515_rx_buffer", G_CAN_CFG, params::CanConfig, mcp2515_rx_buffer, F_UINT, 0, RX_NONE, 0),
+    SIG("can_mcp2515_tx_buffer", G_CAN_CFG, params::CanConfig, mcp2515_tx_buffer, F_UINT, 0, RX_NONE, 0),
+    SIG("can_can0_rx_buffer", G_CAN_CFG, params::CanConfig, can0_rx_buffer, F_UINT, 0, RX_NONE, 0),
+    SIG("can_can0_tx_buffer", G_CAN_CFG, params::CanConfig, can0_tx_buffer, F_UINT, 0, RX_NONE, 0),
+    SIG("can_rx_budget_per_bus", G_CAN_CFG, params::CanConfig, rx_budget_per_bus, F_UINT, 0, RX_NONE, 0),
+    SIG("can_ecu_period_ms", G_CAN_CFG, params::CanConfig, ecu_period_ms, F_UINT, 0, RX_NONE, 0),
+    SIG("can_error_refresh_ms", G_CAN_CFG, params::CanConfig, error_refresh_ms, F_UINT, 0, RX_NONE, 0),
+    SIG("can_ecu_task_priority", G_CAN_CFG, params::CanConfig, ecu_task_priority, F_UINT, 0, RX_NONE, 0),
+    SIG("can_web_task_priority", G_CAN_CFG, params::CanConfig, web_task_priority, F_UINT, 0, RX_NONE, 0),
     SIG("can0_up", G_CAN, params::CanManagerSignals, can0.up, F_BOOL, 0, RX_NONE, 0),
     SIG("can0_error", G_CAN, params::CanManagerSignals, can0.error, F_UINT, 0, RX_NONE, 0),
     SIG("can0_rx_frames", G_CAN, params::CanManagerSignals, can0.rx_frames, F_UINT, 0, RX_NONE, 0),
@@ -354,6 +354,7 @@ const uint8_t *snapshotGroupBase(const ParamsSnapshot &snap, SigGroup group) {
 #define SIGNAL_GROUP_CASE(id, Type, name) case id: return reinterpret_cast<const uint8_t *>(&snap.name);
         SIGNAL_GROUPS(SIGNAL_GROUP_CASE)
 #undef SIGNAL_GROUP_CASE
+        case G_CAN_CFG: return reinterpret_cast<const uint8_t *>(&params::can_cfg);
         default: return nullptr;
     }
 }
@@ -453,6 +454,7 @@ const char *sigGroupName(SigGroup group) {
 #define SIGNAL_GROUP_NAME(id, Type, name)     case id: return #name;
     switch (group) {
         SIGNAL_GROUPS(SIGNAL_GROUP_NAME)
+        case G_CAN_CFG: return "can";
         default: break;
     }
 #undef SIGNAL_GROUP_NAME

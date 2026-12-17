@@ -1,4 +1,4 @@
-# Technische Entscheidungen – esp32VCU
+﻿# Technische Entscheidungen – esp32VCU
 
 Hier stehen nur **wesentliche** Architektur- und Technologieentscheidungen. Keine Aufgabenlisten und keine Wiederholung der Anforderungen.
 
@@ -147,7 +147,7 @@ Status: `proposed` (Vorschlag), `accepted` (vom Nutzer bestätigt oder bestehend
 - **Betroffene Requirements:** VCU-REQ-001, VCU-REQ-006
 - **Kontext:** Die VCU sendete jede DME-Botschaft alle 30 ms (eine Botschaft alle 6 ms reihum). Der Wert stammte aus alten Notizen („Time slice: 30ms“), nicht aus einer Messung. Der Standmitschnitt des Originalfahrzeugs (`can_logs/986_log_stand.csv`) zeigt: Die DME sendet 0x280, 0x289, 0x298, 0x7A0, 0x4E0 alle 10 ms als Block innerhalb von etwa 1,5 ms.
 - **Optionen:** A: wie das Original, 10-ms-Block; B: 10 ms, eine Botschaft alle 2 ms reihum; C: 30 ms behalten.
-- **Entscheidung:** A. `ecuTask` läuft alle 10 ms (`params::can.ecu_period_ms`), rechnet die Kombi-Werte und sendet die 5 Botschaften in der Reihenfolge des Originals. Die Verbrauchssimulation rechnet zeitbasiert (0,5 ml je 30 ms wie bisher). DBC: `GenMsgCycleTime` 10 ms.
+- **Entscheidung:** A. `ecuTask` läuft alle 10 ms (`params::can_cfg.ecu_period_ms`), rechnet die Kombi-Werte und sendet die 5 Botschaften in der Reihenfolge des Originals. Die Verbrauchssimulation rechnet zeitbasiert (0,5 ml je 30 ms wie bisher). DBC: `GenMsgCycleTime` 10 ms.
 - **Konsequenzen:** CAN1-Last durch die VCU etwa 500 statt 167 Frames/s. Prüfstand 2026-11-14: Median 10,00 ms je ID auf CAN0/CAN2/CAN3 (min 7,7 ms, max 12,3 ms), ECU-Zyklus max. 2,8 ms, keine Sendefehler, Testmuster ohne Verlust. Im Fahrzeug nicht geprüft.
 
 ## VCU-DEC-021 – Bedientaster an DIN5–8/DOUT1–2, Stecker-Override in 0x43A

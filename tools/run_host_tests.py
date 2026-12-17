@@ -7,6 +7,7 @@ Needs g++ on the PATH (WinLibs/MinGW on Windows). Tests:
                      frames of documentation/can_logs (round trip and value ranges)
   test_energy        0x420 decoding and trip energy counters incl. BMS restart (issue #46)
   test_fan           fan over-temperature protection in manual mode (review B-03)
+  test_ecu_frames    0x280/0x289/0x298 bytes with default values unchanged (issue #53)
 Exit code: number of failed tests.
 
 Windows: MinGW's linker cannot handle a space in its own install path (default-manifest.o),
@@ -33,6 +34,7 @@ TESTS = {
     "test_vehicle_logs": ["comms/986_vehicle_messages.cpp"],
     "test_energy": ["comms/battery_messages.cpp"],
     "test_fan": ["drivers/coolant_fan_control.cpp"],
+    "test_ecu_frames": ["comms/986_ecu_messages.cpp"],
 }
 
 

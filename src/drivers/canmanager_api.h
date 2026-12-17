@@ -64,8 +64,8 @@ struct CanBusStatus {
     bool bus_off = false;
 };
 
-struct CanManagerSignals {
-    // Basic software settings
+// Fixed software settings (compile time, issue #53): params::can_cfg.
+struct CanConfig {
     uint32_t bitrate = 500000;                 // all buses, bit/s
     uint32_t spi_clock_hz = 10000000;          // shared SPI bus of the MCP2515
     uint32_t mcp2515_quartz_hz = 8000000;
@@ -78,8 +78,12 @@ struct CanManagerSignals {
     uint16_t error_refresh_ms = 300;           // error counters and this status block
     uint8_t ecu_task_priority = 23;            // configMAX_PRIORITIES - 2, core 1
     uint8_t web_task_priority = 1;             // WiFi/web/GVRET/log, core 0, lowest
+};
 
-    // Status
+constexpr CanConfig can_cfg{};
+
+// Bus and ECU task status (runtime).
+struct CanManagerSignals {
     CanBusStatus can0;
     CanBusStatus can1;
     CanBusStatus can2;

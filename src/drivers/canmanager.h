@@ -39,7 +39,7 @@ struct CanBusDiag {
 
 // Receive side (loop() in main.cpp): count one received frame.
 void canCountRx(uint8_t bus);
-// loop(), every params::can.error_refresh_ms, without the params lock: reads the error
+// loop(), every params::can_cfg.error_refresh_ms, without the params lock: reads the error
 // registers (SPI), then copies the status into params::can under the lock.
 void canRefreshErrors();
 // Any task: last known values.

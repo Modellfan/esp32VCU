@@ -42,7 +42,7 @@
 //---------------------------------------------------------------------------
 // CAN receive: decode, mark the reception time, mirror to GVRET.
 //---------------------------------------------------------------------------
-// Frames per bus and call: params::can.rx_budget_per_bus; the rest waits for the next call.
+// Frames per bus and call: params::can_cfg.rx_budget_per_bus; the rest waits for the next call.
 // Issue #50 (review A-05): the SPI/TWAI read runs without the params lock; only decoding and the
 // reception time take it, per frame. The ECU task waits for at most one decode, not for up to
 // 4 x 32 reads. canCountRx() and gvretBridgeObserve() are thread-safe on their own.
@@ -50,7 +50,7 @@
 // CAN1: Porsche 986 vehicle messages
 void pollVehicleCAN() {
     CANMessage frame;
-    for (int budget = params::can.rx_budget_per_bus; budget > 0 && can1.available(); budget--) {
+    for (int budget = params::can_cfg.rx_budget_per_bus; budget > 0 && can1.available(); budget--) {
         can1.receive(frame);
         canCountRx(1);
         {
@@ -66,7 +66,7 @@ void pollVehicleCAN() {
 // CAN2: Tesla SDU (OpenInverter)
 void pollTeslaCAN() {
     CANMessage frame;
-    for (int budget = params::can.rx_budget_per_bus; budget > 0 && can2.available(); budget--) {
+    for (int budget = params::can_cfg.rx_budget_per_bus; budget > 0 && can2.available(); budget--) {
         can2.receive(frame);
         canCountRx(2);
         {
@@ -82,7 +82,7 @@ void pollTeslaCAN() {
 // CAN0: BMS / charger (TWAI)
 void pollBatteryCAN() {
     CANMessage frame;
-    for (int budget = params::can.rx_budget_per_bus; budget > 0 && can0Receive(frame); budget--) {
+    for (int budget = params::can_cfg.rx_budget_per_bus; budget > 0 && can0Receive(frame); budget--) {
         canCountRx(0);
         {
             ParamsGuard guard;
@@ -97,7 +97,7 @@ void pollBatteryCAN() {
 // CAN3: spare bus, counted and mirrored to GVRET only
 void pollSpareCAN() {
     CANMessage frame;
-    for (int budget = params::can.rx_budget_per_bus; budget > 0 && can3.available(); budget--) {
+    for (int budget = params::can_cfg.rx_budget_per_bus; budget > 0 && can3.available(); budget--) {
         can3.receive(frame);
         canCountRx(3);
         gvretBridgeObserve(frame, GVRET_BUS_CAN3);
@@ -170,7 +170,7 @@ void ecuTask(void *) {
             }
         }
         canTaskStatsRecord(millis(), micros() - startUs, sent);
-        vTaskDelayUntil(&lastWake, pdMS_TO_TICKS(params::can.ecu_period_ms));
+        vTaskDelayUntil(&lastWake, pdMS_TO_TICKS(params::can_cfg.ecu_period_ms));
     }
 }
 
@@ -206,9 +206,9 @@ void setup() {
     eepromBegin();       // AT24C (I2C); before the ECU task (I2C failed when started after it, bench 2026-11-14)
     persistenceBegin();  // charging parameters, fan mode, best times (VCU-REQ-020)
     tripBegin();         // total trip (VCU-REQ-025)
-    xTaskCreatePinnedToCore(ecuTask, "vcu_ecu", 8192, nullptr, params::can.ecu_task_priority, nullptr, 1);
-    webinterfaceBegin(params::can.web_task_priority);
-    VCU_LOG("[VCU] started, ECU task period %u ms\n", (unsigned)params::can.ecu_period_ms);
+    xTaskCreatePinnedToCore(ecuTask, "vcu_ecu", 8192, nullptr, params::can_cfg.ecu_task_priority, nullptr, 1);
+    webinterfaceBegin(params::can_cfg.web_task_priority);
+    VCU_LOG("[VCU] started, ECU task period %u ms\n", (unsigned)params::can_cfg.ecu_period_ms);
 }
 
 // Arduino loop task (core 1, below the ECU task): receive continuously, outputs and
@@ -231,7 +231,7 @@ void loop() {
         lastOutputs = nowMs;
         updateOutputs(nowMs);
     }
-    if (nowMs - lastErrors >= params::can.error_refresh_ms) {  // error counters (SPI, outside the lock)
+    if (nowMs - lastErrors >= params::can_cfg.error_refresh_ms) {  // error counters (SPI, outside the lock)
         lastErrors = nowMs;
         canRefreshErrors();
         canManagerRecover(nowMs);  // failed init, CAN0 bus-off (review B-06)

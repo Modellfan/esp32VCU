@@ -7,15 +7,8 @@
 namespace params {
 
 struct EcuSignals {
-    // Standard/default controls used by encoder functions.
-    uint8_t standard_280_force_one_bits[13] = {8, 11, 13, 14, 32, 37, 38, 50, 52, 54, 58, 59, 60};
-    uint8_t standard_280_force_one_count = 13;
-    uint8_t standard_298_force_one_bits[11] = {8, 16, 21, 22, 24, 32, 34, 35, 36, 37, 38};
-    uint8_t standard_298_force_one_count = 11;
-    uint8_t standard_289_byte0_sequence[4] = {0x00, 0x40, 0x80, 0xF3};
-    uint8_t standard_289_byte0_sequence_len = 4;
-    uint8_t standard_289_frames_per_step = 4;
-    uint32_t standard_289_frame_counter = 0;
+    // Fixed bit patterns and the 0x289 byte-0 sequence are compile-time constants in
+    // 986_ecu_messages.cpp (issue #53); this struct holds only signal values.
 
     // PQ Motor_2 mapped to CAN ID 0x289 (30 ms).
     uint8_t motor2_multiplex_selector = 0;

@@ -24,12 +24,12 @@ constexpr uint8_t EFLG_TXBO = 0x20;  // MCP2515: transmitter bus-off
 // CAN0 (TWAI) with ACAN_ESP32. begin() also leaves a bus-off, so the pin test can restart
 // the controller in any state.
 bool startCan0() {
-    ACAN_ESP32_Settings settings(params::can.bitrate);
+    ACAN_ESP32_Settings settings(params::can_cfg.bitrate);
     settings.mTxPin = (gpio_num_t)board::GPIO_CAN0_TX;
     settings.mRxPin = (gpio_num_t)board::GPIO_CAN0_RX;
     settings.mRequestedCANMode = ACAN_ESP32_Settings::NormalMode;
-    settings.mDriverReceiveBufferSize = params::can.can0_rx_buffer;
-    settings.mDriverTransmitBufferSize = params::can.can0_tx_buffer;
+    settings.mDriverReceiveBufferSize = params::can_cfg.can0_rx_buffer;
+    settings.mDriverTransmitBufferSize = params::can_cfg.can0_tx_buffer;
     gError[0] = ACAN_ESP32::can.begin(settings);
     return gError[0] == 0;
 }
@@ -43,10 +43,10 @@ void stopCan0() {
 }
 
 uint16_t startMcp2515(ACAN2515 &controller, void (*isr)()) {
-    ACAN2515Settings settings(params::can.mcp2515_quartz_hz, params::can.bitrate);
+    ACAN2515Settings settings(params::can_cfg.mcp2515_quartz_hz, params::can_cfg.bitrate);
     settings.mRequestedMode = ACAN2515Settings::NormalMode;
-    settings.mReceiveBufferSize = params::can.mcp2515_rx_buffer;
-    settings.mTransmitBuffer0Size = params::can.mcp2515_tx_buffer;
+    settings.mReceiveBufferSize = params::can_cfg.mcp2515_rx_buffer;
+    settings.mTransmitBuffer0Size = params::can_cfg.mcp2515_tx_buffer;
     return controller.begin(settings, isr);
 }
 
@@ -100,7 +100,7 @@ void initMcp(uint8_t bus) {
 }  // namespace
 
 void canManager_setup() {
-    SPI.setFrequency(params::can.spi_clock_hz);
+    SPI.setFrequency(params::can_cfg.spi_clock_hz);
     SPI.begin(board::GPIO_SPI_SCK, board::GPIO_SPI_MISO, board::GPIO_SPI_MOSI);
 
     initMcp(1);
@@ -167,7 +167,7 @@ uint32_t canManager_error(uint8_t bus) {
 }
 
 void canTaskStatsRecord(uint32_t nowMs, uint32_t cycleUs, bool sent) {
-    const uint32_t periodUs = (uint32_t)params::can.ecu_period_ms * 1000U;  // set once at start-up
+    const uint32_t periodUs = (uint32_t)params::can_cfg.ecu_period_ms * 1000U;
     portENTER_CRITICAL(&gStatsMux);
     if (gStats.cycles == 0) {
         gStats.started_ms = nowMs;
