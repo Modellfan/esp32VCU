@@ -383,8 +383,11 @@ def test_set_value_does_not_jump_back(page, server, api):
     page.wait_for_timeout(800)
     api.fault("stale_set")  # /api/live keeps reporting the old value
     page.click(".coolant-fan-button[data-fan-level='2']")
+    clicked = time.time()
     samples = []
-    for _ in range(10):
+    # only inside the 1.5 s set guard (SET_GUARD_MS): afterwards the stale VCU value returns by
+    # design; under parallel test load ten samples could take longer than the guard (#52)
+    while time.time() - clicked < 1.2:
         samples.append(page.evaluate(
             "() => (document.querySelector('.coolant-fan-button.is-active, .coolant-fan-button[aria-pressed=true]')"
             " || {}).dataset?.fanLevel || ''"))
@@ -936,8 +939,9 @@ def test_energy_flow_lines_and_labels_follow_live_values(page, server, api):
     assert page.evaluate("() => !document.querySelector(\"[data-energy-label='label_junction']\")")
     assert "green" in page.evaluate(pipe_color, "connection_junction_to_heater")
     assert "green" in page.evaluate(pipe_color, "connection_junction_to_dcdc")
-    for image in ["front_junction_box", "cabin_heater"]:
-        assert page.evaluate(f"() => document.querySelector(\"img[data-energy-image='{image}']\").naturalWidth") > 0
+    for image in ["front_junction_box", "cabin_heater"]:  # loaded (under test load later than 1.5 s, #52)
+        assert wait_until(lambda: page.evaluate(
+            f"() => document.querySelector(\"img[data-energy-image='{image}']\").naturalWidth") > 0, 5), image
 
     values.update({"sdu_power_kw": -12.0, "battery_charge_power_w": 7400, "heater_active": False,
                    "battery_pack_power_kw": -19.0})
