@@ -162,10 +162,6 @@ String buildLiveJson(const FieldFilter &filter, const String &extra) {
         }
     };
 
-    // Legacy UI flags (the set fields are always writable).
-    addBool("set_rpm_active", true);
-    addBool("set_coolant_active", true);
-    addBool("set_oil_active", true);
     addBool("rpm_override", gSnap.ecu_override.engine_speed_active);
     addBool("coolant_override", gSnap.ecu_override.coolant_temp_active);
     addBool("coolant_warning_override", gSnap.ecu_override.coolant_warning_active);
@@ -375,9 +371,6 @@ void handleSet() {
             } else if (key == "coolant_fan_mode" && (value == "manual" || value == "0")) {
                 params::fan.fan_mode = params::FAN_MODE_MANUAL;
                 outputs = true;
-            } else if (key == "rpm" && setOverride(OVR_ENGINE_SPEED, value)) {
-            } else if (key == "coolant" && setOverride(OVR_COOLANT_TEMP, value)) {
-            } else if (key == "oil" && setOverride(OVR_FUEL, value)) {
             } else if (key == "reset_best_times" && value == "1") {
                 clusterResetBestTimes();  // review B-04
             } else if (key == "reset_calibration" && value == "1") {

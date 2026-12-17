@@ -46,17 +46,17 @@ Die VCU ersetzt das Motorsteuergerät; Werte sind Ausgaben ans Kombi. Setzbar ü
 
 | API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
-| `engine_speed_rpm` | Drehzahlnadel (zeigt Leistung) | rpm | TX 0x280 | – | – |  | Alias: = `rpm`, `set_rpm` |
-| `throttle_position_280` | Drosselklappe | % | TX 0x280 | [E]Adjust/Drive | – |  | Alias: = `throttle_pct` |
-| `pedal_position_1` | Pedalstellung 1 | % | TX 0x280 | [E]Adjust/Drive | – |  | Alias: = `pedal1_pct` |
-| `pedal_position_2` | Pedalstellung 2 | % | TX 0x280 | [E]Adjust/Drive | – |  | Alias: = `pedal2_pct` |
+| `engine_speed_rpm` | Drehzahlnadel (zeigt Leistung) | rpm | TX 0x280 | – | – |  | |
+| `throttle_position_280` | Drosselklappe | % | TX 0x280 | [E]Adjust/Drive | – |  | |
+| `pedal_position_1` | Pedalstellung 1 | % | TX 0x280 | [E]Adjust/Drive | – |  | |
+| `pedal_position_2` | Pedalstellung 2 | % | TX 0x280 | [E]Adjust/Drive | – |  | |
 
 #### 0x289 Motor_2
 
 | API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
-| `motor2_coolant_temperature` | Kühlmittelanzeige Kombi | °C | TX 0x289 | [E]Cluster/Thermal | – |  | Alias: = `coolant_c`, `set_coolant` |
-| `motor2_coolant_temp_not_ok` | Kühlmittelwarnung | bool | TX 0x289 | – | – |  | Alias: = `coolant_level` |
+| `motor2_coolant_temperature` | Kühlmittelanzeige Kombi | °C | TX 0x289 | [E]Cluster/Thermal | – |  | |
+| `motor2_coolant_temp_not_ok` | Kühlmittelwarnung | bool | TX 0x289 | – | – |  | |
 | `motor2_brake_light_switch` | Bremslichtschalter | – | TX 0x289 | – | – |  |  |
 | `motor2_brake_test_switch` | Bremstestschalter | – | TX 0x289 | – | – |  |  |
 | `motor2_ac_compressor_active` | Klimakompressor aktiv | – | TX 0x289 | – | – |  |  |
@@ -64,7 +64,7 @@ Die VCU ersetzt das Motorsteuergerät; Werte sind Ausgaben ans Kombi. Setzbar ü
 | `motor2_drivetrain_coordinator_active` | Triebstrangkoordinator aktiv | – | TX 0x289 | – | – |  |  |
 | `motor2_cruise_control_status` | Tempomatstatus | – | TX 0x289 | – | – |  |  |
 | `motor2_speed_limiter_selected` | Geschwindigkeitsbegrenzer gewählt | – | TX 0x289 | – | – |  |  |
-| `motor2_cruise_control_regulating` | Tempomat regelt | – | TX 0x289 | – | – |  | Alias: = `cruise_active` |
+| `motor2_cruise_control_regulating` | Tempomat regelt | – | TX 0x289 | – | – |  | |
 | `motor2_sport_error` | Sport-Fehler | – | TX 0x289 | – | – |  |  |
 | `motor2_offroad_mode_active` | Offroad-Modus | – | TX 0x289 | – | – |  |  |
 | `motor2_cruise_target_speed_kmh` | Tempomat-Sollgeschwindigkeit | km/h | TX 0x289 | – | – |  |  |
@@ -76,8 +76,8 @@ Die VCU ersetzt das Motorsteuergerät; Werte sind Ausgaben ans Kombi. Setzbar ü
 
 | API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
-| `inlet_air_temperature` | Ansauglufttemperatur | °C | TX 0x298 | [E]Cluster/Thermal (`inlet_air_temperature`) | – |  | Alias: = `iat_c` |
-| `barometric_pressure_mbar` | Luftdruck | mbar | TX 0x298 | [E]Cluster/Thermal (`inlet_air_temperature`) | – |  | Alias: = `baro_mbar` |
+| `inlet_air_temperature` | Ansauglufttemperatur | °C | TX 0x298 | [E]Cluster/Thermal (`inlet_air_temperature`) | – |  | |
+| `barometric_pressure_mbar` | Luftdruck | mbar | TX 0x298 | [E]Cluster/Thermal (`inlet_air_temperature`) | – |  | |
 | `thr1_298_pct` | Drosselklappe 1 (0x298) | % | TX 0x298 | [E]Cluster/Thermal (`inlet_air_temperature`) | – |  |  |
 | `thr2_298_pct` | Drosselklappe 2 (0x298) | % | TX 0x298 | [E]Cluster/Thermal (`inlet_air_temperature`) | – |  |  |
 | `v298_raw` | Geschwindigkeit roh (Skalierung unbekannt) | – | TX 0x298 | [E]Cluster/Thermal (`inlet_air_temperature`) | – |  |  |
@@ -96,13 +96,13 @@ Die VCU ersetzt das Motorsteuergerät; Werte sind Ausgaben ans Kombi. Setzbar ü
 | `engine_stat_bool7` | Statusbit 7 | bool | TX 0x4E0 | – | – |  |  |
 | `mo5_vorgluehen` | Vorglühlampe | bool | TX | – | – |  |  |
 | `mo5_e_gas` | E-Gas-Lampe | bool | TX | – | – |  |  |
-| `mo5_obd_2` | OBD-/MIL-Lampe | bool | TX | – | – |  | Alias: = `mil` |
+| `mo5_obd_2` | OBD-/MIL-Lampe | bool | TX | – | – |  | |
 | `mo5_heissl` | Kühlmittel-Überhitzungslampe | bool | TX | – | – |  |  |
 | `mo5_klimakompr` | Klimakompressor aus | bool | TX | – | – |  |  |
 | `mo5_feld_kuehl` | Kennfeldkühlung | bool | TX | – | – |  |  |
 | `mo5_kliko_red` | Klimakompressor reduziert | bool | TX | – | – |  |  |
 | `mo5_ueberlverb` | Überlauf Verbrauchszähler | bool | TX | – | – |  |  |
-| `mo5_verbrauch_ul` | Verbrauchszähler (Bordcomputer) | µl | TX | [E]Cluster/Power | – |  | Alias: = `set_oil` |
+| `mo5_verbrauch_ul` | Verbrauchszähler (Bordcomputer) | µl | TX | [E]Cluster/Power | – |  | |
 
 ### 2.2 Vom Fahrzeug empfangen
 
@@ -454,7 +454,7 @@ Referenz README (CAN-Hardware), VCU-DEC-016. Anzeige heute nur auf der Testseite
 |---|---|---|---|
 | `uptime_ms`, `free_heap`, `gvret_dropped` | Laufzeit, freier Speicher, verlorene GVRET-Frames | – | Engineering |
 | `sta_connected`, `sta_ssid`, `sta_ip`, `ap_ssid`, `ap_ip`, `ap_clients` | WLAN-Zustand | Netzwerkfenster (Uhrzeit oben rechts), [E]ECU/Wi-Fi | |
-| `rpm_override`, `coolant_override`, `coolant_warning_override`, `fuel_override`, `set_rpm_active`, `set_coolant_active`, `set_oil_active` | aktive Overrides der DME-Emulation | – | Engineering |
+| `rpm_override`, `coolant_override`, `coolant_warning_override`, `fuel_override` | aktive Overrides der DME-Emulation | – | Engineering |
 | `stale` | Liste der veralteten Felder | UI blendet veraltete Werte aus | |
 
 ## 9. Benötigt, aber von keinem Steuergerät geliefert
@@ -482,7 +482,7 @@ Befunde aus dem Abgleich PWA ↔ Firmware:
 - Die PWA sucht Akku- und Ladewerte unter erfundenen Namen (`battery_soc`, `soc`, `charge_power_kw`, `plug_connected`, `charging_active` …). Die Firmware liefert `battery_soc_pct`, `battery_charge_power_w`, `battery_charging_active`. Deshalb zeigen Home, Fzg/Akku, Fzg/Laden und EFluss heute keine CAN0-Werte, sondern Ersatzrechnungen aus `sdu_udc`·`sdu_idc` bzw. feste Platzhalter (SoC 28 %, 193 kW).
 - Uhr/Trip nutzt die Laufzeit des Umrichters als Fahrzeit (Uhr/Runde wird ohne GPS ausgeblendet, #38; `acceleration` gibt es seit #11 nicht mehr).
 - Fzg/Laden bezeichnet das Tankanzeigen-Poti als „Pilot output“.
-- Doppelte Namen in der Signaltabelle (Abschnitt 3 und 5.1, Aliasse in Klammern) und LTE-Felder sind Kandidaten zum Aufräumen.
+- Doppelte Namen (Kurzaliasse wie `rpm`, `set_rpm`, `coolant_c`, `mil`, `set_oil`) und die Felder `set_*_active` sind seit 2026-12-17 entfernt (Issue #33); LTE-Felder gibt es nicht mehr.
 
 Offene Entscheidungen:
 1. Seitenaufteilung der UI (Spalte „UI Vorschlag“).

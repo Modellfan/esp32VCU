@@ -27,18 +27,9 @@ template <typename T> constexpr SigStorage storageOf() {
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Winvalid-offsetof"
 const SignalDef kSignals[] = {
-    // Generated 2026-10-28 from the former getLiveJson(); field names unchanged.
-    SIG("rpm", G_ECU, params::EcuSignals, engine_speed_rpm, F_NUM, 1, RX_NONE, 0),
-    SIG("throttle_pct", G_ECU, params::EcuSignals, throttle_position_280, F_NUM, 2, RX_NONE, 0),
-    SIG("pedal1_pct", G_ECU, params::EcuSignals, pedal_position_1, F_NUM, 2, RX_NONE, 0),
-    SIG("pedal2_pct", G_ECU, params::EcuSignals, pedal_position_2, F_NUM, 2, RX_NONE, 0),
-    SIG("coolant_c", G_ECU, params::EcuSignals, motor2_coolant_temperature, F_NUM, 2, RX_NONE, 0),
-    SIG("coolant_level", G_ECU, params::EcuSignals, motor2_coolant_temp_not_ok, F_BOOL, 0, RX_NONE, 0),
-    SIG("cruise_active", G_ECU, params::EcuSignals, motor2_cruise_control_regulating, F_BOOL, 0, RX_NONE, 0),
-    SIG("iat_c", G_ECU, params::EcuSignals, inlet_air_temperature, F_NUM, 2, RX_NONE, 0),
+    // Generated 2026-10-28 from the former getLiveJson(); short aliases removed 2026-12-17 (issue #33).
     SIG("thr1_298_pct", G_ECU, params::EcuSignals, throttle_position_1_298, F_NUM, 2, RX_NONE, 0),
     SIG("thr2_298_pct", G_ECU, params::EcuSignals, throttle_position_2_298, F_NUM, 2, RX_NONE, 0),
-    SIG("baro_mbar", G_ECU, params::EcuSignals, barometric_pressure_mbar, F_NUM, 1, RX_NONE, 0),
     SIG("v298_raw", G_ECU, params::EcuSignals, vehicle_speed_298_raw, F_UINT, 0, RX_NONE, 0),
     SIG("wfl_legacy_kmh", G_VEHICLE, params::VehicleSignals, wheel_speed_fl_legacy, F_NUM, 2, RX_VEH_2A8, 0),
     SIG("wfr_legacy_kmh", G_VEHICLE, params::VehicleSignals, wheel_speed_fr_legacy, F_NUM, 2, RX_VEH_2A8, 0),
@@ -60,7 +51,6 @@ const SignalDef kSignals[] = {
     SIG("tcs_fast_pct", G_VEHICLE, params::VehicleSignals, tcs_intervention_fast, F_NUM, 2, RX_VEH_1A0, 0),
     SIG("lat_g", G_VEHICLE, params::VehicleSignals, lateral_acceleration, F_NUM, 2, RX_VEH_1A0, 0),
     SIG("br1_counter", G_VEHICLE, params::VehicleSignals, br1_counter, F_UINT, 0, RX_VEH_1A0, 0),
-    SIG("mil", G_ECU, params::EcuSignals, mo5_obd_2, F_BOOL, 0, RX_NONE, 0),
     SIG("check_engine_light", G_ECU, params::EcuSignals, check_engine_light, F_BOOL, 0, RX_NONE, W_ECU),
     SIG("check_engine_light_bit1", G_ECU, params::EcuSignals, check_engine_light_bit1, F_BOOL, 0, RX_NONE, W_ECU),
     SIG("engine_stat_bool2", G_ECU, params::EcuSignals, engine_stat_bool2, F_BOOL, 0, RX_NONE, W_ECU),
@@ -111,9 +101,6 @@ const SignalDef kSignals[] = {
     SIG("steeringwheel_button_up", G_VEHICLE, params::VehicleSignals, steeringwheel_button_up, F_BOOL, 0, RX_VEH_510, 0),
     SIG("steeringwheel_button_down", G_VEHICLE, params::VehicleSignals, steeringwheel_button_down, F_BOOL, 0, RX_VEH_510, 0),
     SIG("prnd_pos", G_VEHICLE, params::VehicleSignals, prnd_pos, F_UINT, 0, RX_VEH_440, 0),
-    SIG("set_rpm", G_ECU, params::EcuSignals, engine_speed_rpm, F_NUM, 1, RX_NONE, 0),
-    SIG("set_coolant", G_ECU, params::EcuSignals, motor2_coolant_temperature, F_NUM, 1, RX_NONE, 0),
-    SIG("set_oil", G_ECU, params::EcuSignals, mo5_verbrauch_ul, F_UINT, 0, RX_NONE, 0),
     SIG("sdu_opmode", G_SDU, params::TeslaSduSignals, opmode, F_INT, 0, RX_SDU_505, 0),
     SIG("sdu_lasterr", G_SDU, params::TeslaSduSignals, lasterr, F_INT, 0, RX_SDU_505, 0),
     SIG("sdu_status", G_SDU, params::TeslaSduSignals, status, F_UINT, 0, RX_SDU_505, 0),
