@@ -46,3 +46,9 @@ Firmware-Tests auf dem PC gibt es seit dem Entfernen der SIL-Umgebung (2026-11-1
 ## 3. Abnahmeregeln
 - Prüfstand und Fahrzeug: Mitschnitt oder Foto mit Datum im Implementierungsprotokoll verlinken.
 - Vor jedem Flashen ins Fahrzeug: TC-ECU-01 auf dem Prüfstand bestanden.
+
+## 4. Flashen ins Fahrzeug (Issue #16)
+- Nur committeten Stand flashen: `fw_version` (`/api/live`, PWA-Popup „Firmware“, Bootlog) zeigt Version, Git-Commit und Build-Datum, z. B. `0.1.0 7c2c801 Dec 17 2026`; `+dirty` = nicht committete Änderungen, so nicht ins Auto.
+- Ablauf: VCU per USB, `upload` und `uploadfs` wie am Prüfstand. Danach im Stand mit Zündung: Commit in der PWA prüfen, Kombi ohne Warnlampen, 2 min SavvyCAN-Aufzeichnung.
+- Abbruch: Warnlampe im Kombi, Nadelzucken, VCU startet neu, keine 0x280 im Mitschnitt.
+- Rückweg: vorherigen Commit (aus `fw_version` vor dem Flashen notiert) auschecken, bauen, flashen.

@@ -27,7 +27,7 @@ platformio run -e esp32s3                              # Firmware
 platformio run --target upload --upload-port COM10     # Firmware flashen
 platformio run --target uploadfs --upload-port COM10   # PWA ins SPIFFS
 ```
-`platformio` liegt unter `%USERPROFILE%\.platformio\penv\Scripts\platformio.exe` (nicht im PATH), z. B. `C:\Users\Win11 Pro\.platformio\penv\Scripts\platformio.exe run --target upload --upload-port COM10`. COM10 ist UART0 des Boards (CH343). Der Firmware-Upload schreibt das SPIFFS nicht: Nach Änderungen an `pwa/src` sind `build.py` und `uploadfs` nötig, sonst liefert das Board die alte Oberfläche aus. Firmware-Version: `APP_VERSION` in `platformio.ini`.
+`platformio` liegt unter `%USERPROFILE%\.platformio\penv\Scripts\platformio.exe` (nicht im PATH), z. B. `C:\Users\Win11 Pro\.platformio\penv\Scripts\platformio.exe run --target upload --upload-port COM10`. COM10 ist UART0 des Boards (CH343). Der Firmware-Upload schreibt das SPIFFS nicht: Nach Änderungen an `pwa/src` sind `build.py` und `uploadfs` nötig, sonst liefert das Board die alte Oberfläche aus. Firmware-Version: `APP_VERSION` in `platformio.ini`; `fw_version` enthält zusätzlich den Git-Commit (`+dirty` bei nicht committeten Änderungen) und das Build-Datum.
 
 PlatformIO aus PowerShell oder cmd starten, nicht aus Git Bash: Das Werkzeug-Setup der Plattform (`idf_tools.py`) bricht unter MSYS mit „MSys/Mingw is not supported“ ab, danach fehlt esptool.
 
@@ -71,7 +71,7 @@ Stand 2026-11-13, nach Priorität. Details in requirements/REQUIREMENTS.md, requ
   - Nachtmodus: Lichtdimmer 0x520 über 80 dunkelt die ganze Oberfläche ab (Helligkeit 55 %; Nutzer 2026-12-12, Richtung „über 80 = Nacht“ bestätigt). Umgesetzt und getestet, seit 2026-12-16 auf der VCU; Schwelle und Helligkeit im Auto prüfen.
 
 **Weitere offene Punkte** (je ein Issue in Modellfan/esp32VCU)
-- Fahrzeug: [#16](https://github.com/Modellfan/esp32VCU/issues/16) Inbetriebnahme-Ablauf erster Flash, [#17](https://github.com/Modellfan/esp32VCU/issues/17) DME-Emulation im Auto belegen, [#18](https://github.com/Modellfan/esp32VCU/issues/18) CAN-Empfang mit getrennten Bussen und realer Last, [#19](https://github.com/Modellfan/esp32VCU/issues/19) 0x440/0x560 und DBC-Punkte 4, 7, 12.
+- Fahrzeug (Flash-Ablauf: Testplan Abschnitt 4): [#17](https://github.com/Modellfan/esp32VCU/issues/17) DME-Emulation im Auto belegen, [#18](https://github.com/Modellfan/esp32VCU/issues/18) CAN-Empfang mit getrennten Bussen und realer Last, [#19](https://github.com/Modellfan/esp32VCU/issues/19) 0x440/0x560 und DBC-Punkte 4, 7, 12.
 - Hardware (Nutzerentscheidung): [#20](https://github.com/Modellfan/esp32VCU/issues/20) Pins der Tankanzeige, [#21](https://github.com/Modellfan/esp32VCU/issues/21) Lüfterschwellen/Relais, [#22](https://github.com/Modellfan/esp32VCU/issues/22) Rolle von CAN3.
 - Akku, Laden, TCU: [eBoxster#57](https://github.com/Modellfan/eBoxster/issues/57) BMS-/Ladegerät-Botschaften, [#23](https://github.com/Modellfan/esp32VCU/issues/23) Zombie-Werte gegen VCU-Berechnung, [#25](https://github.com/Modellfan/esp32VCU/issues/25) TCU-Werte und ID-Konflikt 0x210.
 - Touch-UI: Seiten nach Signalliste „UI Soll“ vervollständigen ([#64](https://github.com/Modellfan/esp32VCU/issues/64)–[#68](https://github.com/Modellfan/esp32VCU/issues/68)), Reichweite aus der VCU ([#63](https://github.com/Modellfan/esp32VCU/issues/63)), Fehlerspeicher ([#61](https://github.com/Modellfan/esp32VCU/issues/61)); Browser des Navi-Displays.

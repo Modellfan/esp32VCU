@@ -26,8 +26,10 @@
 #define PIO_ENV_NAME "unknown"
 #endif
 
-// One line with app, version, build date and environment (start-up and "version").
+// One line with app, version, git commit, build date and environment (start-up and "version").
 void serialConsolePrintBuildInfo();
+// "0.1.0 7c2c801 Dec 17 2026": version, git commit (+dirty) and build date (/api/live fw_version).
+const char *firmwareVersion();
 // Web task: one byte from UART0 that GVRET did not consume.
 void serialConsoleByte(uint8_t c);
 

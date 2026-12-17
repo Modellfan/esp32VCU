@@ -232,7 +232,7 @@ const String &buildLiveJson(const FieldFilter &filter, const String &extra) {
     addStr("sta_ip", staConnected ? ipToString(WiFi.localIP()) : String(""));
 
     // Version (issue #51): an offline cached PWA compares api_version with its own.
-    addStr("fw_version", String(APP_VERSION) + " " + __DATE__);
+    addStr("fw_version", firmwareVersion());  // version, git commit, build date (issue #16)
     addUInt("api_version", VCU_API_VERSION);
 
     // Diagnostics (CAN manager settings and status: params::can in the signal table)
