@@ -35,7 +35,7 @@ Arbeitsliste fürs Reverse Engineering (aus den `OPEN`-Kommentaren der DBC).
 - **#11** (allgemein): no log yet with cruise control/steering-wheel buttons, lights/dimmer operated, hazard lights or an ABS stop.
 - **#13** (allgemein): 20261119_stand shows two VCU send gaps (90.94-91.03 s with other frames still logged, 256.48-256.56 s with nothing logged); cause unknown.
 - **#14** ([0x289](#msg-0x289)): align the VCU with the original.
-- **#15** ([0x0C0](#msg-0x0c0)): scale 2.5 deg/bit (+-545 deg) and sign (+ = right turn assumed) not verified at full lock.
+- **#15** ([0x0C0](#msg-0x0c0)): not measured at full lock on this car.
 
 ## 1. Von der VCU gesendet (statt DME)
 
@@ -278,9 +278,9 @@ Sender: TCU · DLC 8 · Zyklus - · [zur Übersicht](#übersicht)
 
 Sender: STEER · DLC 2 · Zyklus 10 ms (Original) · [zur Übersicht](#übersicht)
 
-0x0C0. RB Lenkwinkel_1 layout: DLC=2, angle bits 5-15 as signed 11-bit value (two's complement, the former sign bit 15 is its MSB) plus status/check bits. Fahrt2: raw -218..216, continuous through zero, r = -0.94 with the rear wheel speed difference of 0x2A8.
+0x0C0. RB Lenkwinkel_1 layout: DLC=2, angle bits 5-15 as signed 11-bit value (two's complement, the former sign bit 15 is its MSB) plus status/check bits. Fahrt2: raw -218..216, continuous through zero, r = -0.94 with the rear wheel speed difference of 0x2A8. Scale plausible (2026-12-16): factory spec quoted in an owners forum (user screenshot) 2.98 steering wheel turns lock to lock, 16.9:1, i.e. +-536 deg; fahrt2 reaches -545/+540 deg with 2.5 deg/bit. Sign + = right turn agrees with the wheel speed difference (logs 2026-12-16).
 
-- **Offen (#15):** scale 2.5 deg/bit (+-545 deg) and sign (+ = right turn assumed) not verified at full lock.
+- **Offen (#15):** not measured at full lock on this car.
 
 | Signal | Start | Len | Byteorder | Typ | Faktor | Offset | Bereich | Einheit | Empfänger | Kommentar | Werte |
 | --- | ---: | ---: | --- | --- | ---: | ---: | --- | --- | --- | --- | --- |

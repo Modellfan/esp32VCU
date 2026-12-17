@@ -4,6 +4,7 @@
   const INTRO_MAX_MS = 6000;  // hide at the latest (VCU not reachable: app shows the error)
   const SET_GUARD_MS = 1500;
   const ERROR_AFTER_FAILURES = 2;
+  const ERROR_AFTER_MS = 2000;  // and no answer for this long (polls every 250 ms, issue #39)
   const net = window.VcuNet;
 
   window.addEventListener("error", function (event) {
@@ -1397,6 +1398,8 @@
     return Number.isFinite(value) ? value : null;
   }
 
+  const CHART_WINDOW_MS = 240000;
+
   function appendChartSample() {
     if (!state.chart.tile) {
       return;
@@ -1409,8 +1412,10 @@
       time: Date.now(),
       value: value
     });
-    if (state.chart.samples.length > 240) {
-      state.chart.samples.splice(0, state.chart.samples.length - 240);
+    // the last 4 minutes, whatever the poll period (issue #39)
+    const oldest = Date.now() - CHART_WINDOW_MS;
+    while (state.chart.samples.length && state.chart.samples[0].time < oldest) {
+      state.chart.samples.shift();
     }
   }
 
@@ -3921,9 +3926,9 @@
       dragState = null;
       if (moved) {
         coastStyleTestScroll(target, velocity);
-      } else {
-        snapStyleTestScroll(target);
       }
+      // A tap (no drag) does not snap: snapping between pointerdown and pointerup moved a half
+      // visible row away and the click went to the list instead of the row (mouse only).
     }
 
     styleTestStage.addEventListener("pointerup", finishDragScroll);
@@ -4809,7 +4814,7 @@
     } catch (error) {
       state.failures += 1;
       const message = error && error.message ? error.message : "request failed";
-      if (state.failures >= ERROR_AFTER_FAILURES || !state.lastSuccessAt) {
+      if ((state.failures >= ERROR_AFTER_FAILURES && Date.now() - state.lastSuccessAt >= ERROR_AFTER_MS) || !state.lastSuccessAt) {
         state.error = message;
       }
     }
@@ -4827,7 +4832,13 @@
     return ok;
   }
 
-  const livePoller = net.createPoller(fetchLiveData, { intervalMs: 1000, maxIntervalMs: 5000 });
+  // Issue #39: driving pages every 250 ms (VCU answers in 20-130 ms), engineering pages 1 s.
+  const LIVE_PERIOD_FAST_MS = 250;
+  const LIVE_PERIOD_SLOW_MS = 1000;
+  function livePeriodMs() {
+    return state.section === "ecu" || state.section === "devices" ? LIVE_PERIOD_SLOW_MS : LIVE_PERIOD_FAST_MS;
+  }
+  const livePoller = net.createPoller(fetchLiveData, { intervalMs: livePeriodMs, maxIntervalMs: 5000 });
 
   function bindEngineeringModeGesture() {
     if (!topbarTime) {

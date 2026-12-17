@@ -132,7 +132,11 @@
   /* Poller with backoff and visibility handling. */
   function createPoller(task, options) {
     const opts = options || {};
-    const baseMs = opts.intervalMs || 1000;
+    // intervalMs: number or function returning the current period (e.g. per page)
+    function baseMs() {
+      const value = typeof opts.intervalMs === "function" ? opts.intervalMs() : opts.intervalMs;
+      return value || 1000;
+    }
     const maxMs = opts.maxIntervalMs || 5000;
     let failures = 0;
     let timer = null;
@@ -141,9 +145,9 @@
 
     function nextDelay() {
       if (!failures) {
-        return baseMs;
+        return baseMs();
       }
-      return Math.min(maxMs, baseMs * Math.pow(2, failures - 1));
+      return Math.min(maxMs, baseMs() * Math.pow(2, failures - 1));
     }
 
     function schedule(delay) {

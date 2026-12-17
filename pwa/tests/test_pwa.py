@@ -209,11 +209,12 @@ def test_every_field_on_one_engineering_page(page, server, api):
 
 
 def test_polling_rate_about_one_per_second(page, server, api):
+    """Driving pages poll every 250 ms since issue #39 (name kept)."""
     open_app(page, server)
     before = api.stats()["live"]
     page.wait_for_timeout(5000)
     count = api.stats()["live"] - before
-    assert 3 <= count <= 7, count
+    assert 12 <= count <= 22, count
     assert api.stats()["max_concurrent_live"] <= 1
 
 
@@ -432,7 +433,7 @@ def test_long_run_is_stable(page, server, api):
             goto_section(page, "vehicle")
     last = page.evaluate(probe)
     requests = api.stats()["live"] - start
-    assert 45 <= requests <= 75, requests
+    assert 160 <= requests <= 250, requests  # 250 ms period (issue #39)
     assert last["nodes"] <= first["nodes"] * 1.3 + 50, (first, last)
     if first["heap"]:
         assert last["heap"] <= first["heap"] * 3 + 5_000_000, (first, last)
@@ -722,6 +723,24 @@ def test_lateral_acceleration_dash_while_abs_initialises(page, server, api):
     assert wait_until(lambda: page.evaluate(cell) == "--g", 5), page.evaluate(cell)
 
 
+def test_live_poll_period_per_page(page, server, api):
+    """Issue #39: driving pages poll /api/live about every 250 ms, engineering pages every 1 s."""
+    open_app(page, server)
+    goto_section(page, "vehicle")
+    page.wait_for_timeout(500)
+    start = api.stats()["live"]
+    page.wait_for_timeout(3000)
+    fast = api.stats()["live"] - start
+    enable_engineering(page)
+    goto_section(page, "ecu")
+    page.wait_for_timeout(1500)
+    start = api.stats()["live"]
+    page.wait_for_timeout(3000)
+    slow = api.stats()["live"] - start
+    assert fast >= 8, fast   # 3 s at 250 ms plus response time
+    assert slow <= 4, slow   # 3 s at 1 s
+
+
 def test_missing_values_show_dash(page, server, api):
     """VCU-REQ-013: values listed in "stale" show "--" with their unit, never the old number."""
     def add_stale(route):
@@ -771,9 +790,7 @@ def test_trip_rows_show_dash_until_firmware_sends(page, server, api):
     assert "Energy out" not in text
     for key in ("trip_energy_regen_kwh", "trip_total_energy_regen_kwh"):
         assert page.evaluate(f"() => document.querySelector(\"[data-chart-key='{key}']\").textContent") == "--kWh"
-    # dispatch the click on the row: a mouse click on a half visible row lets the list snap between
-    # pointerdown and pointerup, the click then goes to the list (mouse only; touch does not snap)
-    page.locator(".pt-row[data-pt-menu-key='opt:trip_reset']").dispatch_event("click")
+    page.click(".pt-row[data-pt-menu-key='opt:trip_reset']")
     page.click("[data-pt-option-key='opt:trip_reset'][data-pt-option-value='1']")
     assert wait_until(lambda: any(s["path"] == "/api/set" and s["key"] == "trip_reset" for s in api.stats()["sets"]), 5)
 

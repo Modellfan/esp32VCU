@@ -151,6 +151,15 @@ MOCK_LIVE = {
     "fdr_lamp": False,
     "psm_button_lamp": False,
     "rough_road_suppression": False,
+    # trip computer: NaN in the firmware (no BMS energy counters yet, no driving time) = null
+    "trip_avg_speed_kmh": None,
+    "trip_energy_net_kwh": None,
+    "trip_energy_regen_kwh": None,
+    "trip_consumption_kwh_100km": None,
+    "trip_total_avg_speed_kmh": None,
+    "trip_total_energy_net_kwh": None,
+    "trip_total_energy_regen_kwh": None,
+    "trip_total_consumption_kwh_100km": None,
 }
 # /api/signals like the firmware: parsed from src/services/signal_table.{h,cpp}, so the
 # mock catalog follows the firmware. Signals without a MOCK_LIVE value get 0 / false.
