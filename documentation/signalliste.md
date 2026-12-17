@@ -4,7 +4,7 @@ Alle Werte, die die VCU empfängt, sendet, berechnet oder braucht, je Bus und Bo
 
 Vollständigkeit: alle 280 Einträge der Firmware-Signaltabelle (`src/services/signal_table.cpp`) und die übrigen Felder von `/api/live` (`src/services/webinterface.cpp`). Die Engineering-Seite **[E]Signals** (VCU-REQ-022) zeigt alle Werte live.
 
-Arbeitsweise: Spalte **UI Vorschlag** je Signal festlegen (heute **nicht entschieden**); danach wird die PWA umgestellt.
+Arbeitsweise: Die Spalte **UI Soll** ist seit 2026-12-17 festgelegt (Nutzer, #26); Einträge mit „?“ oder „offen“ bleiben offen. Umsetzung je Seite: [#64](https://github.com/Modellfan/esp32VCU/issues/64) Home, [#65](https://github.com/Modellfan/esp32VCU/issues/65) Fahrzeug, [#66](https://github.com/Modellfan/esp32VCU/issues/66) Energiefluss, [#67](https://github.com/Modellfan/esp32VCU/issues/67) Kühlung/Klima/Bordnetz, [#68](https://github.com/Modellfan/esp32VCU/issues/68) Uhr.
 
 ## 1. Legende und Masterquellen
 
@@ -23,13 +23,13 @@ Arbeitsweise: Spalte **UI Vorschlag** je Signal festlegen (heute **nicht entschi
 
 ### Spalten
 
-- **Bemerkung:** Hinweise und Aliasnamen; eine Zeile je Signal, damit „UI Vorschlag“ je Signal entschieden werden kann.
+- **Bemerkung:** Hinweise und Aliasnamen; eine Zeile je Signal, damit „UI Soll“ je Signal festgelegt werden kann.
 - **Richtung:** RX = von einem Steuergerät empfangen · TX = von der VCU gesendet · intern = in der VCU berechnet · Einst. = Einstellung über `/api/set` · Ausg. = Hardware-Ausgang der VCU · Diag. = Diagnose der VCU selbst. **gesp.** = im EEPROM gespeichert (VCU-REQ-020).
 - **Veraltet nach:** empfangene Werte gelten nach 5 × Zykluszeit ohne Botschaft als `stale`, mindestens 500 ms; praktisch 500 ms, 0x420 5 s (`rxTimeoutMs()`, VCU-DEC-006).
 - **UI heute:** wo die PWA den Wert heute tatsächlich anzeigt (`pwa/src/js/app.js`). Alte, nicht mehr erreichbare Konfigurationen (Bereich `sdu`, alte Zeilen der Seiten Vehicle, Ventilation und Stopwatch) zählen nicht.
   - Seiten: **Home** · **Fzg/Motor**, **Fzg/Akku**, **Fzg/Laden**, **Fzg/Fzg** (Seite Vehicle, Tabs Engine/Battery/Charger/Vehicle) · **Kühl** (Coolant) · **EFluss** (Energiefluss) · **Uhr/Trip**, **Uhr/Beschl**, **Uhr/Runde** (Stopwatch) · **Stil** (Porsche-Referenztest) · **[E]Cluster/…**, **[E]Adjust/…**, **[E]Signals/…** (nur Engineering-Modus).
   - Zusatz **(E)** = Zeile nur im Engineering-Modus.
-- **UI Vorschlag:** **nicht entschieden**, Arbeitsgrundlage für die Seitenaufteilung. Im Engineering-Modus zeigt die Seite **[E]Signals** (VCU-REQ-022) zusätzlich **alle** Signale, Tabs Vehicle (CAN1 und DME-Sendung), Drive (CAN2), Battery (CAN0 und Heizung), VCU (intern, CAN-Diagnose, Status); das steht nicht in jeder Zeile.
+- **UI Soll:** festgelegte Seitenaufteilung (Nutzer 2026-12-17, #26). Im Engineering-Modus zeigt die Seite **[E]Signals** (VCU-REQ-022) zusätzlich **alle** Signale, Tabs Vehicle (CAN1 und DME-Sendung), Drive (CAN2), Battery (CAN0 und Heizung), VCU (intern, CAN-Diagnose, Status); das steht nicht in jeder Zeile.
 - **TCU:** ✓ = die TCU braucht den Wert (Quelle TCU).
 
 ## 2. CAN1 – Porsche 986
@@ -44,7 +44,7 @@ Die VCU ersetzt das Motorsteuergerät; Werte sind Ausgaben ans Kombi. Setzbar ü
 
 #### 0x280 Engine_1
 
-| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
+| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Soll | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
 | `engine_speed_rpm` | Drehzahlnadel (zeigt Leistung) | rpm | TX 0x280 | – | – |  | |
 | `throttle_position_280` | Drosselklappe | % | TX 0x280 | [E]Adjust/Drive | – |  | |
@@ -53,7 +53,7 @@ Die VCU ersetzt das Motorsteuergerät; Werte sind Ausgaben ans Kombi. Setzbar ü
 
 #### 0x289 Motor_2
 
-| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
+| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Soll | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
 | `motor2_coolant_temperature` | Kühlmittelanzeige Kombi | °C | TX 0x289 | [E]Cluster/Thermal | – |  | |
 | `motor2_coolant_temp_not_ok` | Kühlmittelwarnung | bool | TX 0x289 | – | – |  | |
@@ -74,7 +74,7 @@ Die VCU ersetzt das Motorsteuergerät; Werte sind Ausgaben ans Kombi. Setzbar ü
 
 #### 0x298 Engine_2
 
-| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
+| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Soll | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
 | `inlet_air_temperature` | Ansauglufttemperatur | °C | TX 0x298 | [E]Cluster/Thermal (`inlet_air_temperature`) | – |  | |
 | `barometric_pressure_mbar` | Luftdruck | mbar | TX 0x298 | [E]Cluster/Thermal (`inlet_air_temperature`) | – |  | |
@@ -84,7 +84,7 @@ Die VCU ersetzt das Motorsteuergerät; Werte sind Ausgaben ans Kombi. Setzbar ü
 
 #### 0x4E0 EngineStat
 
-| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
+| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Soll | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
 | `check_engine_light` | Motorkontrollleuchte | bool | TX 0x4E0 | – | – |  |  |
 | `check_engine_light_bit1` | Motorkontrollleuchte Bit 1 | bool | TX 0x4E0 | – | – |  |  |
@@ -108,7 +108,7 @@ Die VCU ersetzt das Motorsteuergerät; Werte sind Ausgaben ans Kombi. Setzbar ü
 
 #### 0x0C0 SWA (Lenkwinkelsensor) · Sender Lenkwinkelsensor
 
-| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
+| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Soll | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
 | `lenkwinkel_rb` | Lenkwinkel, Bits 5–15 vorzeichenbehaftet · 2,5° (+ = rechts; Skalierung am Anschlag offen, 986 #15) | ° | RX | Fzg/Fzg | Uhr |  | seit #15; `vorzeichen_rb` entfällt |
 | `lws_ok_rb` | Gültigkeit/Abgleich Lenkwinkel | bool | RX | – | – |  |  |
@@ -119,7 +119,7 @@ Die VCU ersetzt das Motorsteuergerät; Werte sind Ausgaben ans Kombi. Setzbar ü
 
 #### 0x1A0 ABS_1 (ABS/PSM) · Sender ABS/PSM
 
-| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
+| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Soll | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
 | `vref_kmh` | Referenzgeschwindigkeit | km/h | RX | Fzg/Fzg, Uhr/Trip (Ersatz für 0x510) | Home, Uhr | ✓ speed |  |
 | `abs` | ABS | bool | RX | – | Uhr, Fzg/Fzg |  | Regeleingriff ABS/ASR/MSR/EDS/PSM |
@@ -145,7 +145,7 @@ Die VCU ersetzt das Motorsteuergerät; Werte sind Ausgaben ans Kombi. Setzbar ü
 
 #### 0x2A8 Vehicle_Speed (ABS/PSM) · Sender ABS/PSM
 
-| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
+| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Soll | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
 | `wfl_legacy_kmh` | Radgeschwindigkeiten | km/h | RX | – | Uhr (Schlupf) |  |  |
 | `wfr_legacy_kmh` | Radgeschwindigkeiten | km/h | RX | – | Uhr (Schlupf) |  |  |
@@ -154,7 +154,7 @@ Die VCU ersetzt das Motorsteuergerät; Werte sind Ausgaben ans Kombi. Setzbar ü
 
 #### 0x4A1 ABS_2 (ABS/PSM) · Sender ABS/PSM
 
-| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
+| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Soll | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
 | `wheel_pulses_vl`, `wheel_pulses_vr`, `wheel_pulses_hl`, `wheel_pulses_hr` | Radimpulszähler 11 bit, ~41,8 mm je Impuls, Überlauf 2048 (vorne/hinten offen, 986 #3, Issue #3) | – | RX | [E]Fzg | Trip-Strecke (#41) |  | seit 2026-12-16 (#11), ersetzt die falsch dekodierten `acceleration`, `yaw_rate`, `driver_braking` u. a. |
 | `abs2_counter` | Botschaftszähler 3 bit | – | RX | [E]Fzg | – |  |  |
@@ -163,7 +163,7 @@ Die VCU ersetzt das Motorsteuergerät; Werte sind Ausgaben ans Kombi. Setzbar ü
 
 #### 0x510 InstrCluster_1 (Kombi) · Sender Kombi
 
-| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
+| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Soll | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
 | `vehicle_speed_510` | Geschwindigkeit Kombi (Bits 0–13 · 0,25 km/h, #14) | km/h | RX | Fzg/Fzg, Uhr/Trip, [E]Adjust/Drive, [E]Cluster/Power, Cluster/Accel; Ladeerkennung der UI | Fzg/Fzg |  |  |
 | `vehicle_speed_510_valid` | Bit 14: 0 etwa 1 s nach Kombi-Start, dann 1 (Gültig-Bit vermutet) | bool | RX | [E]Fzg | – |  |  |
@@ -175,7 +175,7 @@ Die VCU ersetzt das Motorsteuergerät; Werte sind Ausgaben ans Kombi. Setzbar ü
 
 #### 0x520 InstrCluster_2 (Kombi) · Sender Kombi
 
-| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
+| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Soll | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
 | `ambient_c` | Außentemperatur | °C | RX | [E]Cluster/Power | Home, Klima | ✓ |  |
 | `light_dimmer` | Lichtdimmer | – | RX | [E]Adjust/Setup, [E]Cluster/Inputs | Nachtmodus der UI |  |  |
@@ -184,7 +184,7 @@ Die VCU ersetzt das Motorsteuergerät; Werte sind Ausgaben ans Kombi. Setzbar ü
 
 #### 0x440 AT_Line1 (Getriebe) · Sender Getriebesteuergerät
 
-| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
+| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Soll | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
 | `prnd_pos` | Wählhebel P/R/N/D | enum | RX | Fzg/Fzg | Home | ✓ |  |
 
@@ -198,7 +198,7 @@ Mitschnitt `can_logs/20260419_fahrt_tesla.csv`: 0x500–0x505; **0x506–0x508 f
 
 #### 0x500 DC electrical
 
-| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
+| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Soll | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
 | `sdu_udc` | DC-Spannung | V | RX | Fzg/Motor, Fzg/Akku, [E]Adjust/Power; UI rechnet daraus Leistung (Home, EFluss) | Fzg/Motor, EFluss | ✓ (Leistung) | , DC-Strom |
 | `sdu_idc` | DC-Strom | A | RX | Fzg/Motor, Fzg/Akku, [E]Adjust/Power; UI rechnet daraus Leistung (Home, EFluss) | Fzg/Motor, EFluss | ✓ (Leistung) | DC-Spannung, DC-Strom |
@@ -207,7 +207,7 @@ Mitschnitt `can_logs/20260419_fahrt_tesla.csv`: 0x500–0x505; **0x506–0x508 f
 
 #### 0x501 Motor output
 
-| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
+| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Soll | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
 | `sdu_speed` | Motordrehzahl | rpm | RX | Fzg/Motor | Fzg/Motor |  |  |
 | `sdu_fstat` | Frequenz | Hz | RX | Fzg/Motor (E) | – |  | , AC-Spannung, Stromgrenze |
@@ -216,7 +216,7 @@ Mitschnitt `can_logs/20260419_fahrt_tesla.csv`: 0x500–0x505; **0x506–0x508 f
 
 #### 0x502 RMS and derived values
 
-| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
+| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Soll | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
 | `sdu_il1rms` | RMS-Ströme, Boost, Feldschwächung | A, –, Hz | RX | Fzg/Motor (E) | – |  |  |
 | `sdu_il2rms` | RMS-Ströme, Boost, Feldschwächung | A, –, Hz | RX | Fzg/Motor (E) | – |  |  |
@@ -225,7 +225,7 @@ Mitschnitt `can_logs/20260419_fahrt_tesla.csv`: 0x500–0x505; **0x506–0x508 f
 
 #### 0x503 Driver demand
 
-| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
+| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Soll | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
 | `sdu_pot` | Gaspedal roh / nominal | dig, % | RX | Fzg/Motor (`potnom`; `pot`, `pot2` E) | Fzg/Motor (Pedalbalken) |  |  |
 | `sdu_pot2` | Gaspedal roh / nominal | dig, % | RX | Fzg/Motor (`potnom`; `pot`, `pot2` E) | Fzg/Motor (Pedalbalken) |  |  |
@@ -235,7 +235,7 @@ Mitschnitt `can_logs/20260419_fahrt_tesla.csv`: 0x500–0x505; **0x506–0x508 f
 
 #### 0x504 Direction, regen, thermal
 
-| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
+| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Soll | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
 | `sdu_regenpreset` | Rekuperationsstufe | % | RX | Fzg/Motor | Fzg/Motor |  |  |
 | `sdu_seldir` | Fahrtrichtung gewählt | enum | RX | Fzg/Motor (`rotordir` E) | Home (D/N/R) | ✓ | / Rotor |
@@ -243,16 +243,10 @@ Mitschnitt `can_logs/20260419_fahrt_tesla.csv`: 0x500–0x505; **0x506–0x508 f
 | `sdu_tmphs` | Kühlkörper- | °C | RX | Fzg/Motor, [E]Cluster/Thermal | Fzg/Motor, Kühl | ✓ | , Motortemperatur |
 | `sdu_tmpm` | Motortemperatur | °C | RX | Fzg/Motor, [E]Cluster/Thermal | Fzg/Motor, Kühl | ✓ | Kühlkörper-, Motortemperatur |
 | `sdu_uaux` | 12-V-Spannung am Umrichter | V | RX | Fzg/Motor, Fzg/Akku | Bordnetz | ✓ (Ersatz für 12-V-Batterie) |  |
-| `sdu_regenpresent` | doppelte bzw. unklare Einträge | – | RX | – | aufräumen |  |  |
-| `sdu_regenpresent32` | doppelte bzw. unklare Einträge | – | RX | – | aufräumen |  |  |
-| `sdu_seldir43` | doppelte bzw. unklare Einträge | – | RX | – | aufräumen |  |  |
-| `sdu_temp_heatsink` | doppelte bzw. unklare Einträge | – | RX | – | aufräumen |  |  |
-| `sdu_temp_heatsink74` | doppelte bzw. unklare Einträge | – | RX | – | aufräumen |  |  |
-| `sdu_din_ocur51` | doppelte bzw. unklare Einträge | – | RX | – | aufräumen |  |  |
 
 #### 0x505 Mode, fault, status
 
-| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
+| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Soll | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
 | `sdu_opmode` | Betriebsart | enum | RX | Fzg/Motor | Fzg/Motor | ✓ |  |
 | `sdu_lasterr` | letzter Fehler | enum | RX | Fzg/Motor (E) | Home (Warnung) | ✓ |  |
@@ -263,7 +257,7 @@ Mitschnitt `can_logs/20260419_fahrt_tesla.csv`: 0x500–0x505; **0x506–0x508 f
 
 #### 0x506 Digital inputs A
 
-| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
+| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Soll | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
 | `sdu_din_cruise` | digitale Eingänge A | enum | RX | Fzg/Motor (E) | – |  |  |
 | `sdu_din_start` | digitale Eingänge A | enum | RX | Fzg/Motor (E) | – |  |  |
@@ -276,7 +270,7 @@ Mitschnitt `can_logs/20260419_fahrt_tesla.csv`: 0x500–0x505; **0x506–0x508 f
 
 #### 0x507 Digital inputs B, cruise
 
-| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
+| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Soll | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
 | `sdu_din_desat` | digitale Eingänge B, Tempomatdrehzahl | enum, rpm | RX | Fzg/Motor (E) | – |  |  |
 | `sdu_din_bms` | digitale Eingänge B, Tempomatdrehzahl | enum, rpm | RX | Fzg/Motor (E) | – |  |  |
@@ -284,7 +278,7 @@ Mitschnitt `can_logs/20260419_fahrt_tesla.csv`: 0x500–0x505; **0x506–0x508 f
 
 #### 0x508 Turns and uptime
 
-| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
+| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Soll | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
 | `sdu_turns` | Umdrehungen, Laufzeit | – | RX | Fzg/Motor (E); Uhr/Trip nutzt `sdu_uptime` als Fahrzeit (Fehler) | – |  |  |
 | `sdu_uptime` | Umdrehungen, Laufzeit | 10 ms | RX | Fzg/Motor (E); Uhr/Trip nutzt `sdu_uptime` als Fahrzeit (Fehler) | – |  |  |
@@ -300,7 +294,7 @@ Decoder `src/comms/battery_messages.cpp`; Frames mit falscher CRC werden verworf
 
 #### 0x43A mVCU_HeaterControl · Sender VCU
 
-| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
+| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Soll | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
 | `heater_request` | Heizung einschalten (an Zombie-Slave, 100 ms, Zähler + CRC; nach Start aus, nicht gespeichert) | bool | TX 0x43A (Referenz ZS, mVCU; VCU-REQ-021) | – (nur `/io`) | Klima (Schalter) | ✓ (Klima) |  |
 | `charge_plug_override` | Stecker-Override an den Zombie-Slave (0x43A Byte 0 Bit 1, Vorschlag VCU-DEC-021); Taster 2 oder `/api/set?charge_plug_override=0\|1`; nach Start aus | bool | TX | [E]Zombie | – |  | VCU-REQ-024 |
@@ -315,7 +309,7 @@ Decoder `src/comms/battery_messages.cpp`; Frames mit falscher CRC werden verworf
 
 #### 0x41A TeensyBMS_VoltageCurrent · Sender TeensyBMS
 
-| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
+| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Soll | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
 | `battery_pack_voltage_v` | Packspannung | V | RX | – | Fzg/Akku, EFluss | ✓ | , Packstrom |
 | `battery_pack_current_a` | Packstrom | A | RX | – | Fzg/Akku, EFluss | ✓ | Packspannung, Packstrom |
@@ -324,7 +318,7 @@ Decoder `src/comms/battery_messages.cpp`; Frames mit falscher CRC werden verworf
 
 #### 0x41B TeensyBMS_CellTempPower · Sender TeensyBMS
 
-| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
+| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Soll | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
 | `battery_cell_t_min_c` | min. | °C | RX | – | Fzg/Akku | ✓ | /max. Zelltemperatur |
 | `battery_cell_t_max_c` | max. Zelltemperatur | °C | RX | – | Fzg/Akku | ✓ | min./max. Zelltemperatur |
@@ -334,7 +328,7 @@ Decoder `src/comms/battery_messages.cpp`; Frames mit falscher CRC werden verworf
 
 #### 0x41C TeensyBMS_LimitsFault · Sender TeensyBMS
 
-| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
+| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Soll | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
 | `battery_max_discharge_a` | Strombegrenzung Entladen | A | RX | – | Fzg/Akku |  | /Laden |
 | `battery_max_charge_a` | Laden | A | RX | – | Fzg/Akku |  | Strombegrenzung Entladen/Laden |
@@ -345,7 +339,7 @@ Decoder `src/comms/battery_messages.cpp`; Frames mit falscher CRC werden verworf
 
 #### 0x41D TeensyBMS_SocSoh · Sender TeensyBMS
 
-| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
+| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Soll | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
 | `battery_soc_pct` | Ladestand | % | RX | – (UI sucht `battery_soc` u. a.) | Home, Fzg/Akku, Fzg/Laden | ✓ | , Gesundheit |
 | `battery_soh_pct` | Gesundheit | % | RX | – (UI sucht `battery_soc` u. a.) | Home, Fzg/Akku, Fzg/Laden | ✓ | Ladestand, Gesundheit |
@@ -354,7 +348,7 @@ Decoder `src/comms/battery_messages.cpp`; Frames mit falscher CRC werden verworf
 
 #### 0x41E TeensyBMS_Hmi · Sender TeensyBMS
 
-| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
+| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Soll | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
 | `battery_avg_power_kw` | mittlere Leistung | kW | RX | – | Uhr/Trip |  |  |
 | `battery_remaining_time_s` | Restzeit | s | RX | – | Fzg/Laden | ✓ |  |
@@ -362,7 +356,7 @@ Decoder `src/comms/battery_messages.cpp`; Frames mit falscher CRC werden verworf
 
 #### 0x437 ZombieSlave_VcuStatus · Sender Zombie-Slave
 
-| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
+| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Soll | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
 | `battery_vehicle_state` | Fahrzeugzustand (SLEEP … DRIVE, CHARGE, ERROR) | enum | RX | – | Home | ✓ vehicleReady |  |
 | `battery_charging_active` | lädt (Zustand CHARGE) | bool | RX (abgeleitet) | – (UI sucht `charging_active`, `is_charging`) | Home, Fzg/Laden, EFluss | ✓ |  |
@@ -371,14 +365,14 @@ Decoder `src/comms/battery_messages.cpp`; Frames mit falscher CRC werden verworf
 
 #### 0x438 mVCU_ChargePowerStatus · Sender Zombie-Slave
 
-| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
+| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Soll | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
 | `battery_charge_power_w` | Ladeleistung Ist | W | RX | – (UI sucht `charge_power_kw`) | Fzg/Laden, EFluss | ✓ | /Max |
 | `battery_charge_power_max_w` | Max | W | RX | – (UI sucht `charge_power_kw`) | Fzg/Laden, EFluss | ✓ | Ladeleistung Ist/Max |
 
 #### 0x439 mVCU_HeaterStatus · Sender Zombie-Slave
 
-| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
+| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Soll | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
 | `heater_active` | Heizung: aktiv | bool | RX | – | Klima | ✓ (Klima) | , Schütz, Fehler, Thermoschalter, Ausgang, empfangene Anforderung |
 | `heater_contactor_closed` | Schütz | bool | RX | – | Klima | ✓ (Klima) | Heizung: aktiv, Schütz, Fehler, Thermoschalter, Ausgang, empfangene Anforderung |
@@ -389,7 +383,7 @@ Decoder `src/comms/battery_messages.cpp`; Frames mit falscher CRC werden verworf
 
 #### 0x210 TeslaDCDC_Status · Sender Tesla-DC/DC
 
-| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
+| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Soll | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
 | `dcdc_output_v` | DC | V | RX | – | Bordnetz, EFluss |  | /DC Ausgang, Eingangsleistung |
 | `dcdc_output_a` | DC Ausgang | A | RX | – | Bordnetz, EFluss |  | DC/DC Ausgang, Eingangsleistung |
@@ -408,7 +402,7 @@ Rolle offen; die VCU zählt Frames und spiegelt sie an GVRET (Bus 3), dekodiert 
 
 Master: [REQUIREMENTS.md](../requirements/REQUIREMENTS.md) und Code; Pins in `src/board.h`.
 
-| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Vorschlag | TCU | Bemerkung |
+| API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Soll | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
 | `coolant_fan_mode` | Lüftermodus automatisch/manuell | enum | Einst., gesp. | – | Kühl |  |  |
 | `coolant_fan_level` | wirksame Lüfterstufe 0/1/2; Setzen schaltet auf manuell | 0–2 | Einst. | Kühl | Kühl |  |  |
@@ -443,7 +437,7 @@ Master: [REQUIREMENTS.md](../requirements/REQUIREMENTS.md) und Code; Pins in `sr
 
 Referenz README (CAN-Hardware), VCU-DEC-016. Anzeige heute nur auf der Testseite `/can`.
 
-| API-Name | Bedeutung | Richtung | UI heute | UI Vorschlag |
+| API-Name | Bedeutung | Richtung | UI heute | UI Soll |
 |---|---|---|---|---|
 | `can_bitrate`, `can_spi_clock_hz`, `can_mcp2515_quartz_hz`, `can_mcp2515_rx_buffer`, `can_mcp2515_tx_buffer`, `can_can0_rx_buffer`, `can_can0_tx_buffer`, `can_rx_budget_per_bus`, `can_ecu_period_ms`, `can_error_refresh_ms`, `can_ecu_task_priority`, `can_web_task_priority` | Einstellungen des CAN-Managers (fest im Code) | Diag. | `/can` | Engineering |
 | `can0_…`, `can1_…`, `can2_…`, `can3_…` je `up`, `error`, `rx_frames`, `tec`, `rec`, `eflg`, `bus_off` | Zustand je Bus (28 Felder) | Diag. | `/can` | Engineering; Home-Warnung bei `bus_off` |
@@ -489,8 +483,8 @@ Befunde aus dem Abgleich PWA ↔ Firmware:
 - Doppelte Namen (Kurzaliasse wie `rpm`, `set_rpm`, `coolant_c`, `mil`, `set_oil`) und die Felder `set_*_active` sind seit 2026-12-17 entfernt (Issue #33); LTE-Felder gibt es nicht mehr.
 
 Offene Entscheidungen:
-1. Seitenaufteilung der UI (Spalte „UI Vorschlag“).
+1. ~~Seitenaufteilung der UI~~ festgelegt 2026-12-17 (Spalte „UI Soll“, #26); Umsetzung #64–#68.
 2. ~~Engineering-Modus: alle Signale anzeigbar~~ erledigt: Seite [E]Signals (VCU-REQ-022).
-3. PWA auf die Firmware-Namen umstellen und Platzhalter durch „--“ ersetzen.
+3. ~~PWA auf die Firmware-Namen umstellen und Platzhalter durch „--“ ersetzen~~ erledigt (#26, Review U-01/U-02); Reichweite noch geschätzt (#63).
 4. ~~Welche Werte aus Abschnitt 9 der Zombie-Slave senden soll und welche die VCU selbst berechnet~~ festgelegt 2026-12-17 (#23), siehe Abschnitt 9.
 5. Welche Werte die VCU für die TCU sendet: zurückgestellt (#25, 2026-12-17); die TCU-Demo-Map mit dem ID-Konflikt 0x210 existiert nicht mehr.
