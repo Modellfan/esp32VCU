@@ -244,135 +244,6 @@
     return resolveChargeActive(live);
   }
 
-  function estimateChargeFinishTimestamp(live, batteryLevel) {
-    if (!resolveChargeActive(live)) {
-      return null;
-    }
-
-    const resolvedLevel = batteryLevel === null || batteryLevel === undefined ? resolveBatteryLevel(live) : batteryLevel;
-    if (resolvedLevel === null) {
-      return null;
-    }
-    const targetCharge = state.batteryControls.targetChargePct;
-    if (targetCharge <= resolvedLevel) {
-      return Date.now();
-    }
-
-    let chargePowerKw = resolveChargePowerKw(live);
-    if (chargePowerKw <= 0.1) {
-      chargePowerKw = state.batteryControls.acCurrentLimitA * 230 * 0.92 / 1000;
-    }
-    if (chargePowerKw <= 0.1) {
-      return null;
-    }
-
-    const batteryCapacityKwh = firstNumericField(live, [
-      "battery_capacity_kwh",
-      "hv_battery_capacity_kwh"
-    ]) || 82;
-    const remainingEnergyKwh = batteryCapacityKwh * ((targetCharge - resolvedLevel) / 100);
-    const remainingMs = Math.max(0, (remainingEnergyKwh / chargePowerKw) * 3600000);
-    return Date.now() + remainingMs;
-  }
-
-  function batteryLevelField() {
-    const render = customField(function (live) {
-      const value = resolveBatteryLevel(live);
-      return formatInteger(value, "%");
-    });
-    render.chartKey = "battery_level_pct";
-    render.chartUnit = "%";
-    render.chartValue = function (live) {
-      const value = resolveBatteryLevel(live || {});
-      return value === null ? NaN : Number(value);
-    };
-    return render;
-  }
-
-  function batteryRangeKmField() {
-    const render = customField(function (live) {
-      const level = resolveBatteryLevel(live);
-      return formatInteger(resolveBatteryRangeKm(live, level), "km");
-    });
-    render.chartKey = "battery_range_km";
-    render.chartUnit = "km";
-    render.chartValue = function (live) {
-      const level = resolveBatteryLevel(live || {});
-      const range = resolveBatteryRangeKm(live || {}, level);
-      return range === null ? NaN : range;
-    };
-    return render;
-  }
-
-  function batteryPowerKwField() {
-    const render = customField(function (live) {
-      const level = resolveBatteryLevel(live);
-      return formatFixed(resolveBatteryPowerKw(live, level), 1, "kW");
-    });
-    render.chartKey = "battery_power_kw";
-    render.chartUnit = "kW";
-    render.chartValue = function (live) {
-      const level = resolveBatteryLevel(live || {});
-      const power = resolveBatteryPowerKw(live || {}, level);
-      return power === null ? NaN : power;
-    };
-    return render;
-  }
-
-  function batteryTargetChargeField() {
-    const render = customField(function () {
-      return formatInteger(state.batteryControls.targetChargePct, "%");
-    });
-    render.chartKey = "target_charge_pct";
-    render.chartUnit = "%";
-    render.chartValue = function () {
-      return Number(state.batteryControls.targetChargePct);
-    };
-    return render;
-  }
-
-  function batteryAcCurrentLimitField() {
-    const render = customField(function () {
-      return formatInteger(state.batteryControls.acCurrentLimitA, "A");
-    });
-    render.chartKey = "ac_current_limit_a";
-    render.chartUnit = "A";
-    render.chartValue = function () {
-      return Number(state.batteryControls.acCurrentLimitA);
-    };
-    return render;
-  }
-
-  function digitalPotField() {
-    const render = customField(function () {
-      return formatInteger(state.batteryControls.digitalPotPct, "%");
-    });
-    render.chartKey = "digital_pot_pct";
-    render.chartUnit = "%";
-    render.chartValue = function () {
-      return Number(state.batteryControls.digitalPotPct);
-    };
-    return render;
-  }
-
-  function formatFixed(value, digits, unit) {
-    const numeric = toNumber(value);
-    if (numeric === null) {
-      return "--";
-    }
-    const body = numeric.toFixed(digits);
-    return unit ? body + " " + unit : body;
-  }
-
-  function formatInteger(value, unit) {
-    const numeric = toNumber(value);
-    if (numeric === null) {
-      return "--";
-    }
-    const body = String(Math.round(numeric));
-    return unit ? body + " " + unit : body;
-  }
-
   function formatBoolValue(live, key, onLabel, offLabel) {
     if (!live || !Object.prototype.hasOwnProperty.call(live, key)) {
       return "--";
@@ -396,50 +267,6 @@
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#39;");
-  }
-
-  function textField(key, fallback) {
-    const render = function (live) {
-      if (!live || live[key] == null || live[key] === "") {
-        return fallback || "--";
-      }
-      return String(live[key]);
-    };
-    render.liveKeys = [key];
-    return render;
-  }
-
-  function fixedField(key, digits, unit) {
-    const render = function (live) {
-      return formatFixed(live ? live[key] : null, digits, unit || "");
-    };
-    render.chartKey = key;
-    render.chartUnit = unit || "";
-    render.chartValue = function (live) {
-      return live ? Number(live[key]) : NaN;
-    };
-    return render;
-  }
-
-  function accelerationTimeField(key, validKey) {
-    return function (live) {
-      if (!live || !live[validKey]) {
-        return "--";
-      }
-      return formatFixed(live[key], 2, "s");
-    };
-  }
-
-  function intField(key, unit) {
-    const render = function (live) {
-      return formatInteger(live ? live[key] : null, unit || "");
-    };
-    render.chartKey = key;
-    render.chartUnit = unit || "";
-    render.chartValue = function (live) {
-      return live ? Number(live[key]) : NaN;
-    };
-    return render;
   }
 
   function boolField(key, onLabel, offLabel) {
@@ -480,13 +307,6 @@
       row.chartValue = render.chartValue;
     }
     return row;
-  }
-
-  function numericField(label, key, render, unit) {
-    return field(label, render, {
-      chartKey: key,
-      chartUnit: unit || ""
-    });
   }
 
   const SDU_ENUMS = {
@@ -544,198 +364,6 @@
       "1": "Ok",
       "2": "na"
     },
-    adjust: {
-      image: "a/adjust.svg",
-      tabs: [
-        {
-          label: "Setup",
-          title: "Adjust Setup",
-          subtitle: "Adjustment shortcuts and display calibration values.",
-          rows: [
-            field("Light Dimmer", intField("light_dimmer", "")),
-            field("Target Charge", batteryTargetChargeField(), { controlKey: "target_charge_pct" }),
-            field("AC Current Limit", batteryAcCurrentLimitField(), { controlKey: "ac_current_limit_a" }),
-            field("Digital Potentiometer", digitalPotField(), { controlKey: "digital_pot_pct" }),
-            field("Access Point IP", textField("ap_ip", "--"))
-          ],
-          hero: [
-            field("Dimmer", intField("light_dimmer", "")),
-            field("Target", batteryTargetChargeField()),
-            field("AC Limit", batteryAcCurrentLimitField())
-          ]
-        },
-        {
-          label: "Drive",
-          title: "Adjust Drive",
-          subtitle: "Drive-related controls and live reference values.",
-          rows: [
-            field("Vehicle Speed", fixedField("vehicle_speed_510", 1, "km/h")),
-            field("Pedal Position 1", fixedField("pedal_position_1", 1, "%")),
-            field("Pedal Position 2", fixedField("pedal_position_2", 1, "%")),
-            field("Throttle Position", fixedField("throttle_position_280", 1, "%"))
-          ],
-          hero: [
-            field("Speed", fixedField("vehicle_speed_510", 1, "km/h")),
-            field("Pedal", fixedField("pedal_position_1", 1, "%"))
-          ]
-        },
-        {
-          label: "Power",
-          title: "Adjust Power",
-          subtitle: "Power calibration values for battery and SDU context.",
-          rows: [
-            field("Battery Charge", batteryLevelField()),
-            field("Estimated Range", batteryRangeKmField()),
-            field("Battery Power", batteryPowerKwField()),
-            field("DC Bus Voltage", fixedField("sdu_udc", 2, "V")),
-            field("DC Bus Current", fixedField("sdu_idc", 2, "A"))
-          ],
-          hero: [
-            field("Charge", batteryLevelField()),
-            field("Power", batteryPowerKwField()),
-            field("UDC", fixedField("sdu_udc", 2, "V"))
-          ]
-        },
-        {
-          label: "Info",
-          title: "Adjust Info",
-          subtitle: "Reference state used by the adjustment page.",
-          rows: [
-            field("AP SSID", textField("ap_ssid", "eboxster")),
-            field("Tempomat Button", boolField("tempomat_button", "PRESSED", "IDLE"))
-          ],
-          hero: [
-            field("SSID", textField("ap_ssid", "eboxster"))
-          ]
-        }
-      ]
-    },
-    ventilation: {
-      image: "a/vent.svg",
-      tabs: [
-        {
-          label: "Active",
-          title: "Active Ventilation",
-          subtitle: "Cabin ventilation and thermal context.",
-          rows: [
-            field("Ambient Temperature", fixedField("ambient_c", 1, "C")),
-            field("Inlet Air", fixedField("inlet_air_temperature", 1, "C")),
-            field("ECU Coolant", fixedField("motor2_coolant_temperature", 1, "C")),
-            field("AC Compressor", boolField("motor2_ac_compressor_active", "ON", "OFF")),
-            field("Fan Level", coolantFanField())
-          ],
-          hero: [
-            field("Ambient", fixedField("ambient_c", 1, "C")),
-            field("Inlet", fixedField("inlet_air_temperature", 1, "C")),
-            field("Fan", coolantFanField())
-          ]
-        },
-        {
-          label: "Thermal",
-          title: "Ventilation Thermal",
-          subtitle: "Temperature channels that influence cabin ventilation decisions.",
-          rows: [
-            field("SDU Heatsink", fixedField("sdu_tmphs", 2, "C")),
-            field("SDU Motor", fixedField("sdu_tmpm", 2, "C")),
-            field("Motor Critical", boolField("cluster_motor_temp_critical", "YES", "NO")),
-            field("Heatsink Critical", boolField("cluster_heatsink_temp_critical", "YES", "NO")),
-            field("Oil Pressure", fixedField("oil_pressure_bar", 2, "bar"))
-          ],
-          hero: [
-            field("Heatsink", fixedField("sdu_tmphs", 2, "C")),
-            field("Motor", fixedField("sdu_tmpm", 2, "C")),
-            field("Oil", fixedField("oil_pressure_bar", 2, "bar"))
-          ]
-        },
-        {
-          label: "Outputs",
-          title: "Ventilation Outputs",
-          subtitle: "Cooling and auxiliary output states.",
-          rows: [
-            field("Coolant Fan Low", boolField("coolant_fan_low_output", "ON", "OFF")),
-            field("Coolant Fan High", boolField("coolant_fan_high_output", "ON", "OFF")),
-            field("Fan Error", boolField("fan_error", "YES", "NO")),
-            field("Auxiliary Voltage", fixedField("sdu_uaux", 2, "V")),
-            field("Light Dimmer", intField("light_dimmer", ""))
-          ],
-          hero: [
-            field("Fan Low", boolField("coolant_fan_low_output", "ON", "OFF")),
-            field("Fan High", boolField("coolant_fan_high_output", "ON", "OFF")),
-            field("UAux", fixedField("sdu_uaux", 2, "V"))
-          ]
-        },
-        {
-          label: "Cabin",
-          title: "Cabin State",
-          subtitle: "Driver input and cabin-related state overview.",
-          rows: [
-            field("Indicator Left", boolField("indicator_left", "ON", "OFF")),
-            field("Indicator Right", boolField("indicator_right", "ON", "OFF")),
-            field("Tempomat Button", boolField("tempomat_button", "PRESSED", "IDLE")),
-            field("Wheel Up Button", boolField("steeringwheel_button_up", "PRESSED", "IDLE")),
-            field("Wheel Down Button", boolField("steeringwheel_button_down", "PRESSED", "IDLE"))
-          ],
-          hero: [
-            field("Left", boolField("indicator_left", "ON", "OFF")),
-            field("Right", boolField("indicator_right", "ON", "OFF")),
-            field("Tempomat", boolField("tempomat_button", "PRESSED", "IDLE"))
-          ]
-        }
-      ]
-    },
-    stopwatch: {
-      image: "a/stopwatch.svg",
-      tabs: [
-        {
-          label: "Timer",
-          title: "Stopwatch Timer",
-          subtitle: "Timing context derived from live counters and speed.",
-          rows: [
-            field("SDU Uptime", intField("sdu_uptime", "10ms")),
-            field("Vehicle Speed", fixedField("vehicle_speed_510", 1, "km/h")),
-            field("Reference Speed", fixedField("vref_kmh", 1, "km/h"))
-          ],
-          hero: [
-            field("Uptime", intField("sdu_uptime", "10ms")),
-            field("Speed", fixedField("vehicle_speed_510", 1, "km/h"))
-          ]
-        },
-        {
-          label: "Trip",
-          title: "Stopwatch Trip",
-          subtitle: "Trip timing reference values.",
-          rows: [
-            field("Battery Charge", batteryLevelField()),
-            field("Estimated Range", batteryRangeKmField()),
-            field("Battery Power", batteryPowerKwField()),
-            field("Consumption", intField("mo5_verbrauch_ul", "uL")),
-            field("Cluster Power Dyn", fixedField("cluster_power_percent_dyn", 3, "%"))
-          ],
-          hero: [
-            field("Charge", batteryLevelField()),
-            field("Range", batteryRangeKmField()),
-            field("Dyn", fixedField("cluster_power_percent_dyn", 3, "%"))
-          ]
-        },
-        {
-          label: "Status",
-          title: "Stopwatch Status",
-          subtitle: "Status and warning context for timed runs.",
-          rows: [
-            field("TCS", boolField("tcs", "ACTIVE", "OFF")),
-            field("ABS", boolField("abs", "ACTIVE", "OFF")),
-            field("FDR", boolField("fdr", "ACTIVE", "OFF")),
-            field("FDR Lamp", boolField("fdr_lamp", "ON", "OFF")),
-            field("PSM Lamp", boolField("psm_button_lamp", "ON", "OFF"))
-          ],
-          hero: [
-            field("TCS", boolField("tcs", "ACTIVE", "OFF")),
-            field("ABS", boolField("abs", "ACTIVE", "OFF")),
-            field("FDR", boolField("fdr", "ACTIVE", "OFF"))
-          ]
-        }
-      ]
-    }
   };
 
   const SDU_BITFIELDS = {
@@ -795,67 +423,6 @@
     return labels.length ? labels.join(" | ") : "None";
   }
 
-  function enumField(key, enumDef) {
-    const render = function (live) {
-      return enumText(enumDef, live ? live[key] : null);
-    };
-    render.liveKeys = [key];
-    return render;
-  }
-
-  function bitfieldField(key, bitfieldDef) {
-    const render = function (live) {
-      return bitfieldText(bitfieldDef, live ? live[key] : null);
-    };
-    render.liveKeys = [key];
-    return render;
-  }
-
-  const sduDriveTileFields = [
-    field("opmode", enumField("sdu_opmode", SDU_ENUMS.OPMODES)),
-    field("lasterr", enumField("sdu_lasterr", SDU_ENUMS.ERRORS)),
-    field("status", bitfieldField("sdu_status", SDU_BITFIELDS.STATUS)),
-    numericField("udc", "sdu_udc", fixedField("sdu_udc", 3, "V"), "V"),
-    numericField("idc", "sdu_idc", fixedField("sdu_idc", 3, "A"), "A"),
-    numericField("il1", "sdu_il1", fixedField("sdu_il1", 2, "A"), "A"),
-    numericField("il2", "sdu_il2", fixedField("sdu_il2", 2, "A"), "A"),
-    numericField("fstat", "sdu_fstat", fixedField("sdu_fstat", 2, "Hz"), "Hz"),
-    numericField("speed", "sdu_speed", intField("sdu_speed", "rpm"), "rpm"),
-    numericField("cruisespeed", "sdu_cruisespeed", intField("sdu_cruisespeed", "rpm"), "rpm"),
-    numericField("turns", "sdu_turns", intField("sdu_turns", ""), ""),
-    numericField("amp", "sdu_amp", fixedField("sdu_amp", 2, ""), ""),
-    numericField("angle", "sdu_angle", fixedField("sdu_angle", 1, "deg"), "deg"),
-    numericField("pot", "sdu_pot", intField("sdu_pot", ""), ""),
-    numericField("pot2", "sdu_pot2", intField("sdu_pot2", ""), ""),
-    numericField("potnom", "sdu_potnom", fixedField("sdu_potnom", 2, "%"), "%"),
-    numericField("regenpreset", "sdu_regenpreset", fixedField("sdu_regenpreset", 2, "%"), "%"),
-    field("seldir", enumField("sdu_seldir", SDU_ENUMS.DIRS)),
-    field("rotordir", enumField("sdu_rotordir", SDU_ENUMS.DIRS)),
-    numericField("tmphs", "sdu_tmphs", fixedField("sdu_tmphs", 2, "\u00B0C"), "\u00B0C"),
-    numericField("tmpm", "sdu_tmpm", fixedField("sdu_tmpm", 2, "\u00B0C"), "\u00B0C"),
-    numericField("uaux", "sdu_uaux", fixedField("sdu_uaux", 2, "V"), "V"),
-    numericField("pwmio", "sdu_pwmio", intField("sdu_pwmio", ""), ""),
-    field("canio", bitfieldField("sdu_canio", SDU_BITFIELDS.CANIOS)),
-    field("din_cruise", enumField("sdu_din_cruise", SDU_ENUMS.ONOFF)),
-    field("din_start", enumField("sdu_din_start", SDU_ENUMS.ONOFF)),
-    field("din_brake", enumField("sdu_din_brake", SDU_ENUMS.ONOFF)),
-    field("din_mprot", enumField("sdu_din_mprot", SDU_ENUMS.OKERR)),
-    field("din_forward", enumField("sdu_din_forward", SDU_ENUMS.ONOFF)),
-    field("din_reverse", enumField("sdu_din_reverse", SDU_ENUMS.ONOFF)),
-    field("din_emcystop", enumField("sdu_din_emcystop", SDU_ENUMS.OKERR)),
-    field("din_ocur", enumField("sdu_din_ocur", SDU_ENUMS.OKERR)),
-    field("din_desat", enumField("sdu_din_desat", SDU_ENUMS.OKERR)),
-    field("din_bms", enumField("sdu_din_bms", SDU_ENUMS.ONOFF)),
-    numericField("uptime", "sdu_uptime", intField("sdu_uptime", "10ms"), "10ms"),
-    numericField("cpuload", "sdu_cpuload", fixedField("sdu_cpuload", 1, "%"), "%"),
-    numericField("ilmax", "sdu_ilmax", fixedField("sdu_ilmax", 2, "A"), "A"),
-    numericField("uac", "sdu_uac", fixedField("sdu_uac", 2, "V"), "V"),
-    numericField("il1rms", "sdu_il1rms", fixedField("sdu_il1rms", 2, "A"), "A"),
-    numericField("il2rms", "sdu_il2rms", fixedField("sdu_il2rms", 2, "A"), "A"),
-    numericField("boostcalc", "sdu_boostcalc", fixedField("sdu_boostcalc", 2, ""), ""),
-    numericField("fweakcalc", "sdu_fweakcalc", fixedField("sdu_fweakcalc", 2, "Hz"), "Hz")
-  ];
-
   const sections = {
     home: {
       image: "i/front-lit.webp",  // rendering with headlights on (user 2026-12-16)
@@ -871,92 +438,12 @@
     },
     vehicle: {
       image: "a/i_ecu.svg",
+      // rows drawn by js/pages/vehicle.js (issue #52: old row/tile config removed)
       tabs: [
-        {
-          label: "Engine",
-          title: "Engine",
-          subtitle: "Primary vehicle speed summary with the full SDU dashboard rendered as live tiles.",
-          rows: [
-            field("Vehicle Speed 510", fixedField("vehicle_speed_510", 1, "km/h")),
-            field("Reference Speed", fixedField("vref_kmh", 1, "km/h")),
-            field("Gear Position", customField(function (live) { return formatPrndValue(live.prnd_pos); })),
-            field("Pedal Position 1", fixedField("pedal_position_1", 1, "%")),
-            field("Pedal Position 2", fixedField("pedal_position_2", 1, "%")),
-            field("Throttle Position", fixedField("throttle_position_280", 1, "%"))
-          ],
-          tileBoard: {
-            columns: 4,
-            tiles: sduDriveTileFields
-          },
-          hero: [
-            field("Vehicle Speed", fixedField("vehicle_speed_510", 1, "km/h")),
-            field("PRND", customField(function (live) { return formatPrndValue(live.prnd_pos); }))
-          ]
-        },
-        {
-          label: "Battery",
-          title: "Vehicle Battery",
-          subtitle: "High-voltage battery status, range, and drive-unit electrical values.",
-          rows: [
-            field("Battery Charge", batteryLevelField()),
-            field("Estimated Range", batteryRangeKmField()),
-            field("Target Charge", batteryTargetChargeField(), { controlKey: "target_charge_pct" }),
-            field("AC Current Limit", batteryAcCurrentLimitField(), { controlKey: "ac_current_limit_a" }),
-            field("Digital Potentiometer", digitalPotField(), { controlKey: "digital_pot_pct" }),
-            field("Battery Power", batteryPowerKwField()),
-            field("DC Bus Voltage", fixedField("sdu_udc", 2, "V")),
-            field("DC Bus Current", fixedField("sdu_idc", 2, "A")),
-            field("Auxiliary Voltage", fixedField("sdu_uaux", 2, "V")),
-            field("Cluster Power Max", fixedField("cluster_power_percent_max", 3, "%")),
-            field("Cluster Power Dyn", fixedField("cluster_power_percent_dyn", 3, "%"))
-          ],
-          hero: [
-            field("Charge", batteryLevelField()),
-            field("Range", batteryRangeKmField()),
-            field("Power", batteryPowerKwField())
-          ]
-        },
-        {
-          label: "Charger",
-          title: "Charger",
-          subtitle: "ABS, TCS, FDR, and yaw-related intervention data.",
-          rows: [
-            field("TCS Intervention", boolField("tcs", "ACTIVE", "OFF")),
-            field("MSR Request", boolField("msr", "ACTIVE", "OFF")),
-            field("ABS Intervention", boolField("abs", "ACTIVE", "OFF")),
-            field("ABD Intervention", boolField("abd", "ACTIVE", "OFF")),
-            field("FDR Intervention", boolField("fdr", "ACTIVE", "OFF")),
-            field("ASR Control Mode", intField("asr_mode", "")),
-            field("TCS Slow", fixedField("tcs_slow_pct", 2, "%")),
-            field("TCS Fast", fixedField("tcs_fast_pct", 2, "%"))
-          ],
-          hero: [
-            field("TCS", boolField("tcs", "ACTIVE", "OFF")),
-            field("FDR", boolField("fdr", "ACTIVE", "OFF"))
-          ]
-        },
-        {
-          label: "Vehicle",
-          title: "Vehicle",
-          subtitle: "Steering wheel inputs, angle validity, and driver commands.",
-          rows: [
-            field("Steering Angle", fixedField("lenkwinkel_rb", 2, "deg")),
-            field("Angle Valid", boolField("lws_ok_rb", "YES", "NO")),
-            field("Fine Check", boolField("fine_check_rb", "PASS", "FAIL")),
-            field("Coarse Check", boolField("coarse_check_rb", "PASS", "FAIL")),
-            field("Indicator Left", boolField("indicator_left", "ON", "OFF")),
-            field("Indicator Right", boolField("indicator_right", "ON", "OFF")),
-            field("Tempomat Button", boolField("tempomat_button", "PRESSED", "IDLE")),
-            field("Wheel Up Button", boolField("steeringwheel_button_up", "PRESSED", "IDLE")),
-            field("Wheel Down Button", boolField("steeringwheel_button_down", "PRESSED", "IDLE")),
-            field("Lateral Accel", fixedField("lat_g", 3, "g"))
-          ],
-          hero: [
-            field("Steering Angle", fixedField("lenkwinkel_rb", 2, "deg")),
-            field("Lateral Accel", fixedField("lat_g", 3, "g")),
-            field("Tempomat", boolField("tempomat_button", "PRESSED", "IDLE"))
-          ]
-        }
+        { label: "Engine", title: "Engine", subtitle: "Primary vehicle speed summary with the full SDU dashboard rendered as live tiles.", rows: [], hero: [] },
+        { label: "Battery", title: "Vehicle Battery", subtitle: "High-voltage battery status, range, and drive-unit electrical values.", rows: [], hero: [] },
+        { label: "Charger", title: "Charger", subtitle: "ABS, TCS, FDR, and yaw-related intervention data.", rows: [], hero: [] },
+        { label: "Vehicle", title: "Vehicle", subtitle: "Steering wheel inputs, angle validity, and driver commands.", rows: [], hero: [] }
       ]
     },
     coolant: {
@@ -976,85 +463,6 @@
         }
       ]
     },
-    sdu: {
-      image: "a/i_sdu.svg",
-      tabs: [
-        {
-          label: "Power",
-          title: "SDU Power",
-          subtitle: "Electrical drive unit power signals for the wide touch layout.",
-          rows: [
-            field("DC Bus Voltage", fixedField("sdu_udc", 2, "V")),
-            field("DC Bus Current", fixedField("sdu_idc", 2, "A")),
-            field("Auxiliary Voltage", fixedField("sdu_uaux", 2, "V")),
-            field("Last Error", intField("sdu_lasterr", ""))
-          ],
-          hero: [
-            field("UDC", fixedField("sdu_udc", 2, "V")),
-            field("IDC", fixedField("sdu_idc", 2, "A")),
-            field("UAux", fixedField("sdu_uaux", 2, "V"))
-          ]
-        },
-        {
-          label: "Drive",
-          title: "SDU Drive",
-          subtitle: "Complete SDU signal board with drive, input, power, and thermal telemetry.",
-          rows: [
-            field("Operating Mode", intField("sdu_opmode", "")),
-            field("Status", intField("sdu_status", "")),
-            field("Motor Speed", intField("sdu_speed", "rpm")),
-            field("Cruise Speed", intField("sdu_cruisespeed", "rpm")),
-            field("Selected Direction", intField("sdu_seldir", "")),
-          ],
-          tileBoard: {
-            columns: 4,
-            tiles: sduDriveTileFields
-          },
-          hero: [
-            field("Opmode", intField("sdu_opmode", "")),
-            field("Speed", intField("sdu_speed", "rpm")),
-            field("Direction", intField("sdu_seldir", ""))
-          ]
-        },
-        {
-          label: "Inputs",
-          title: "SDU Inputs",
-          subtitle: "Pedal and digital input states feeding the drive unit.",
-          rows: [
-            field("Pedal Input 1", intField("sdu_pot", "counts")),
-            field("Pedal Input 2", intField("sdu_pot2", "counts")),
-            field("Digital Input OCUR", intField("sdu_din_ocur", "")),
-            field("Digital Input BMS", intField("sdu_din_bms", "")),
-            field("Last Error", intField("sdu_lasterr", ""))
-          ],
-          hero: [
-            field("POT", intField("sdu_pot", "")),
-            field("POT2", intField("sdu_pot2", "")),
-            field("BMS", intField("sdu_din_bms", ""))
-          ]
-        },
-        {
-          label: "Thermal",
-          title: "SDU Thermal",
-          subtitle: "Thermal channels from the drive unit with cluster critical overlays.",
-          rows: [
-            field("tmphs", fixedField("sdu_tmphs", 2, "C")),
-            field("tmpm", fixedField("sdu_tmpm", 2, "C")),
-            field("Cluster Heatsink Critical", boolField("cluster_heatsink_temp_critical", "YES", "NO")),
-            field("Cluster Motor Critical", boolField("cluster_motor_temp_critical", "YES", "NO"))
-          ],
-          hero: [
-            field("Heatsink", fixedField("sdu_tmphs", 2, "C")),
-            field("Motor", fixedField("sdu_tmpm", 2, "C")),
-            field("Critical", customField(function (live) {
-              const heatsink = formatBoolValue(live, "cluster_heatsink_temp_critical", "HS", "-");
-              const motor = formatBoolValue(live, "cluster_motor_temp_critical", "M", "-");
-              return heatsink + " / " + motor;
-            }))
-          ]
-        }
-      ]
-    }
   };
 
   // Engineering pages (2026-11-16): ECU state and the devices behind the Zombie slave.
@@ -1095,7 +503,7 @@
       { label: "Coolant", title: "Coolant System", subtitle: "", rows: [], hero: [], link: "coolant", linkTab: 1 }
     ]
   };
-  sections.stopwatch = SDU_ENUMS.stopwatch;
+  sections.stopwatch = { image: "a/stopwatch.svg" };
   sections.stopwatch.tabs = [
     {
       label: "Trip",
@@ -2017,18 +1425,6 @@
       }
     }
     return porscheMenuValue(fallback || "--");
-  }
-
-  function porscheTime(value) {
-    const date = new Date(value);
-    if (!Number.isFinite(date.getTime())) {
-      return "--";
-    }
-    return date.toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false
-    });
   }
 
 
