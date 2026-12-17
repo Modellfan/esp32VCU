@@ -322,6 +322,18 @@ def set_slider(page, value):
     )
 
 
+def stable_box(locator, timeout_s=3.0):
+    """bounding_box() of an element the live poll re-renders: Playwright resolves the element and
+    then measures it; a re-render in between detaches it and returns None (issue #28, more often
+    since the 250 ms poll of #39). Retry until a box is measured."""
+    box = None
+    end = time.time() + timeout_s
+    while box is None and time.time() < end:
+        box = locator.bounding_box()
+    assert box is not None, "element not measurable"
+    return box
+
+
 def open_charge_popup(page, key):
     enable_engineering(page)
     goto_section(page, "vehicle")
@@ -335,7 +347,7 @@ def open_charge_popup(page, key):
 def test_set_command_reaches_vcu(page, server, api):
     open_app(page, server)
     slider = open_charge_popup(page, "target_charge_pct")
-    box = slider.bounding_box()
+    box = stable_box(slider)
     page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] * 0.3)  # 85 % (50..100)
     assert wait_until(lambda: any(s["key"] == "target_charge_pct" for s in api.stats()["sets"]), 5)
     sets = [s for s in api.stats()["sets"] if s["key"] == "target_charge_pct"]
@@ -347,7 +359,7 @@ def test_set_command_reaches_vcu(page, server, api):
 def test_rapid_slider_changes_coalesce(page, server, api):
     open_app(page, server)
     slider = open_charge_popup(page, "digital_pot_pct")
-    box = slider.bounding_box()
+    box = stable_box(slider)
     x = box["x"] + box["width"] / 2
     api.fault("ok", 300)  # slow VCU makes queued values pile up
     page.mouse.move(x, box["y"] + box["height"] * 0.9)
@@ -454,7 +466,11 @@ def test_service_worker_offline_reload(browser, server, api):
         page.reload()
         page.wait_for_selector("#screenRoot:not([hidden])", timeout=8000)
     page.wait_for_function("() => navigator.serviceWorker.controller !== null", timeout=10000)
-    page.wait_for_timeout(1500)  # let runtime caching finish
+    # wait until the worker reports a complete cache (issue #28: a fixed 1.5 s was too short
+    # under load, the offline reload then missed files)
+    assert wait_until(lambda: page.evaluate(
+        "() => { window.VcuPwa.refreshCache(); const c = window.VcuPwa.cache; return !!c && c.cached === c.total; }"), 15)
+    page.wait_for_timeout(500)  # runtime caching of the first poll responses
     api.fault("all_down")  # VCU completely gone (static files and API)
     context.set_offline(True)
     page.reload()
@@ -620,7 +636,7 @@ def test_needle_calibration_popup(page, server, api):
     page.click(".tab[data-tab-index='2']")  # Needle
     page.click(".pt-row[data-pt-menu-key='val:cluster_needle_neutral']")
     page.wait_for_selector(".pt-vertical-slider[data-pt-vertical-slider-key='val:cluster_needle_neutral']")
-    box = page.locator(".pt-vertical-slider[data-pt-vertical-slider-key='val:cluster_needle_neutral']").bounding_box()
+    box = stable_box(page.locator(".pt-vertical-slider[data-pt-vertical-slider-key='val:cluster_needle_neutral']"))
     page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] * 0.5)
     assert wait_until(lambda: any(s["path"] == "/api/set-ecu" and s["key"] == "cluster_needle_neutral"
                                   for s in api.stats()["sets"]), 5)
@@ -729,16 +745,17 @@ def test_live_poll_period_per_page(page, server, api):
     goto_section(page, "vehicle")
     page.wait_for_timeout(500)
     start = api.stats()["live"]
-    page.wait_for_timeout(3000)
+    page.wait_for_timeout(4000)
     fast = api.stats()["live"] - start
     enable_engineering(page)
     goto_section(page, "ecu")
     page.wait_for_timeout(1500)
     start = api.stats()["live"]
-    page.wait_for_timeout(3000)
+    page.wait_for_timeout(4000)
     slow = api.stats()["live"] - start
-    assert fast >= 8, fast   # 3 s at 250 ms plus response time
-    assert slow <= 4, slow   # 3 s at 1 s
+    # 4 s: 250 ms gives about 13-16 requests, 1 s about 4; margins for a loaded test machine
+    assert fast >= 8, fast
+    assert slow <= 6, slow
 
 
 def test_contactor_detail_row(page, server, api):
