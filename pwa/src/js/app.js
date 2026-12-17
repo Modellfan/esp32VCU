@@ -2794,149 +2794,16 @@
     "</div>";
   }
 
-  function porscheStopwatchValue(value, unit) {
-    if (value === null || value === undefined || value === "--") {
-      return porscheValue("--", unit || "");
-    }
-    return porscheValue(String(value), unit || "");
-  }
-
-  function porscheSeconds(value, digits) {
-    const numeric = toNumber(value);
-    if (numeric === null) {
-      return "--";
-    }
-    return numeric.toFixed(digits);
-  }
-
-  function stopwatchUptimeSeconds() {
-    const uptime = firstNumericField(state.live || {}, ["sdu_uptime"]);
-    if (uptime === null) {
-      return 303.2;
-    }
-    return uptime / 100;
-  }
-
-  function stopwatchTripDistanceKm() {
-    const distance = firstNumericField(state.live || {}, ["trip_distance_km", "distance_km", "cluster_trip_distance_km"]);
-    if (distance !== null) {
-      return distance;
-    }
-    const speed = firstNumericField(state.live || {}, ["vehicle_speed_510", "vref_kmh"]);
-    return ((speed === null ? 92 : speed) * stopwatchUptimeSeconds()) / 3600;
-  }
-
-  function stopwatchFormattedAccelerationTime(key, validKey, fallback) {
-    const live = state.live || {};
-    if (validKey && Object.prototype.hasOwnProperty.call(live, validKey) && !live[validKey]) {
-      return "--";
-    }
-    const value = firstNumericField(live, [key]);
-    return value === null ? fallback : value.toFixed(2);
-  }
-
-  function porscheStopwatchGraphic(mode) {
-    const acceleration = mode === "acceleration";
-    const lap = mode === "lap";
-    const trip = mode === "trip";
-    return "<section class=\"pt-stopwatch-visual\" aria-label=\"Stopwatch " + escapeHtml(mode) + " visual\">" +
-      "<div class=\"pt-dot-grid\"></div>" +
-      "<svg class=\"pt-stopwatch-svg\" viewBox=\"0 0 420 360\" role=\"img\" aria-label=\"Stopwatch illustration\">" +
-        "<defs>" +
-          "<linearGradient id=\"ptStopBlue\" x1=\"0\" x2=\"1\"><stop offset=\"0\" stop-color=\"#0b95c9\"/><stop offset=\"1\" stop-color=\"#21d3ff\"/></linearGradient>" +
-          "<linearGradient id=\"ptStopWhite\" x1=\"0\" x2=\"1\"><stop offset=\"0\" stop-color=\"#22282d\"/><stop offset=\"0.55\" stop-color=\"#f1f4f4\"/><stop offset=\"1\" stop-color=\"#798086\"/></linearGradient>" +
-        "</defs>" +
-        "<ellipse class=\"pt-stopwatch-shadow\" cx=\"210\" cy=\"303\" rx=\"154\" ry=\"18\"/>" +
-        (lap
-          ? "<path class=\"pt-stopwatch-track\" d=\"M88 267 C28 218 34 119 113 83 C186 50 318 55 361 129 C401 198 333 279 217 286 C166 289 122 282 88 267 Z\"/>" +
-            "<path class=\"pt-stopwatch-track is-inner\" d=\"M129 237 C89 205 93 143 141 119 C195 91 289 95 319 139 C349 183 304 239 220 246 C181 249 151 244 129 237 Z\"/>" +
-            "<circle class=\"pt-stopwatch-marker\" cx=\"301\" cy=\"122\" r=\"11\"/>"
-          : "<path class=\"pt-stopwatch-car\" d=\"M70 226 C92 174 145 151 221 153 C295 154 348 179 376 212 C387 225 377 240 350 242 L105 242 C76 242 61 237 70 226 Z\"/>" +
-            "<path class=\"pt-stopwatch-cabin\" d=\"M180 160 C216 144 273 151 308 189 L214 190 C193 189 178 178 180 160 Z\"/>" +
-            "<circle class=\"pt-stopwatch-wheel\" cx=\"137\" cy=\"242\" r=\"28\"/><circle class=\"pt-stopwatch-wheel\" cx=\"323\" cy=\"242\" r=\"28\"/>") +
-        "<circle class=\"pt-stopwatch-dial\" cx=\"210\" cy=\"126\" r=\"69\"/>" +
-        "<path class=\"pt-stopwatch-ticks\" d=\"M210 68 V86 M210 166 V184 M152 126 H170 M250 126 H268 M169 85 L181 97 M239 155 L251 167 M169 167 L181 155 M239 97 L251 85\"/>" +
-        "<path class=\"pt-stopwatch-hand\" d=\"" + (acceleration ? "M210 126 L254 88" : trip ? "M210 126 L210 78" : "M210 126 L174 96") + "\"/>" +
-        "<circle class=\"pt-stopwatch-center\" cx=\"210\" cy=\"126\" r=\"7\"/>" +
-        (acceleration ? "<path class=\"pt-stopwatch-pulse\" d=\"M70 292 H127 L143 262 L164 318 L184 278 L200 292 H351\"/>" : "") +
-        (trip ? "<path class=\"pt-stopwatch-route\" d=\"M70 292 C139 264 202 330 269 294 C302 276 330 275 361 286\"/>" : "") +
-      "</svg>" +
-    "</section>";
-  }
-
-  // Trip computer (VCU-REQ-025/-026): "since start" (trip_*) and "total" (trip_total_*, kept in
-  // the EEPROM, reset with trip_reset=1). Energy comes from the BMS energy counters (eBoxster#58)
-  // and shows "--" until they are on CAN.
-  const TRIP_KEYS = ["distance_km", "duration_s", "avg_speed_kmh", "consumption_kwh_100km", "energy_net_kwh", "energy_regen_kwh"];
-  const TRIP_FIELDS = TRIP_KEYS.map(function (k) { return "trip_" + k; })
-    .concat(TRIP_KEYS.map(function (k) { return "trip_total_" + k; }));
-
-  function tripDuration(field) {
-    const seconds = firstNumericField(state.live || {}, [field]);
-    return seconds === null ? "--" : Math.floor(seconds / 3600) + ":" + String(Math.floor(seconds / 60) % 60).padStart(2, "0");
-  }
-
-  function tripRows(prefix, detail) {
-    return [
-      { label: "Distance", detail: detail, control: porscheLiveNumber([prefix + "distance_km"], 0, "km") },
-      { label: "Driving time", detail: detail, control: porscheValue(tripDuration(prefix + "duration_s"), "h", prefix + "duration_s") },
-      { label: "Average speed", detail: detail, control: porscheLiveNumber([prefix + "avg_speed_kmh"], 0, "km/h") },
-      { label: "Average consumption", detail: detail, control: porscheLiveNumber([prefix + "consumption_kwh_100km"], 1, "kWh/100km") },
-      { label: "Net energy", detail: detail, control: porscheLiveNumber([prefix + "energy_net_kwh"], 2, "kWh") },
-      { label: "Energy recuperated", detail: detail, control: porscheLiveNumber([prefix + "energy_regen_kwh"], 2, "kWh") }
-    ];
-  }
-
-  function porscheStopwatchTripMarkup() {
-    const popup = state.styleTestPopup || "";
-    const resetRow = { label: "Reset total", detail: "Total trip to zero", control: porscheMenuValue("", true),
-      menuKey: "opt:trip_reset", active: popup === "opt:trip_reset" };
-    return "<div class=\"pt-layout pt-layout-drive pt-layout-stopwatch\">" +
-      "<section class=\"pt-list\">" +
-        porscheRows(tripRows("trip_", "Since start").concat(tripRows("trip_total_", "Total"), [resetRow])) +
-      "</section>" +
-      porscheTrackPhoto("trip") +
-      (popup === "opt:trip_reset" ? ecuOptionPopupMarkup("trip_reset") : "") +
-    "</div>";
-  }
-
-  function porscheStopwatchAccelerationMarkup() {
-    const live = state.live || {};
-    const currentRun = firstNumericField(live, ["cluster_acceleration_run_time_s"]);
-    return "<div class=\"pt-layout pt-layout-drive pt-layout-stopwatch\">" +
-      "<section class=\"pt-list\">" +
-        porscheRows([
-          { label: "Current run", detail: "Live timer", control: porscheStopwatchValue(currentRun === null ? "--" : currentRun.toFixed(2), "s") },
-          { label: "Last 0-50", detail: "Previous run", control: porscheStopwatchValue(stopwatchFormattedAccelerationTime("cluster_acceleration_0_50_last_s", "cluster_acceleration_0_50_valid", "--"), "s") },
-          { label: "Best 0-50", detail: "Fastest run", control: porscheStopwatchValue(stopwatchFormattedAccelerationTime("cluster_acceleration_0_50_best_s", "cluster_acceleration_0_50_valid", "--"), "s") },
-          { label: "Last 0-100", detail: "Previous run", control: porscheStopwatchValue(stopwatchFormattedAccelerationTime("cluster_acceleration_0_100_last_s", "cluster_acceleration_0_100_valid", "--"), "s") },
-          { label: "Best 0-100", detail: "Fastest run", control: porscheStopwatchValue(stopwatchFormattedAccelerationTime("cluster_acceleration_0_100_best_s", "cluster_acceleration_0_100_valid", "--"), "s") }
-        ]) +
-      "</section>" +
-      porscheTrackPhoto() +
-    "</div>";
-  }
-
-  // Photo beside the stopwatch lists, zoomed on the car (focus = car centre in the image, %).
-  const STOPWATCH_PHOTOS = {
-    track: { src: "i/track.webp", alt: "Boxster on the race track", focus: "59% 66%", zoom: 1.5 },
-    trip: { src: "i/mountain_front.webp", alt: "Boxster on a mountain pass", focus: "53% 68%", zoom: 1 }
-  };
-
-  function porscheTrackPhoto(which) {
-    const photo = STOPWATCH_PHOTOS[which] || STOPWATCH_PHOTOS.track;
-    return "<section class=\"pt-stopwatch-visual pt-stopwatch-photo\" aria-label=\"" + escapeHtml(photo.alt) + "\">" +
-      "<img src=\"" + photo.src + "\" alt=\"" + escapeHtml(photo.alt) + "\" style=\"object-position: " + photo.focus +
-        "; transform-origin: " + photo.focus + "; transform: scale(" + photo.zoom + ")\">" +
-    "</section>";
-  }
+  // Stopwatch page (Trip, Acceleration): js/pages/stopwatch.js (issue #52).
+  const stopwatchPage = window.VcuPages.stopwatch({
+    state: state, escapeHtml: escapeHtml, firstNumericField: firstNumericField, porscheValue: porscheValue,
+    porscheLiveNumber: porscheLiveNumber, porscheRows: porscheRows, porscheMenuValue: porscheMenuValue,
+    ecuOptionPopupMarkup: ecuOptionPopupMarkup, currentTab: currentTab
+  });
+  const TRIP_FIELDS = stopwatchPage.TRIP_FIELDS;
 
   function porscheStopwatchMarkup() {
-    const tab = currentTab().label;
-    if (tab === "Acceleration") {
-      return porscheStopwatchAccelerationMarkup();
-    }
-    return porscheStopwatchTripMarkup();
+    return stopwatchPage.markup();
   }
 
   function energyFlowState() {
