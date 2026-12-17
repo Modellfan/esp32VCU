@@ -19,12 +19,24 @@ VIEWPORT = {"width": 1024, "height": 600}
 
 
 @pytest.fixture(scope="session")
-def build_report():
-    # pytest-xdist (issue #57): every worker builds, one at a time, so pwa/dist is never written
-    # by two processes at once (the result is the same for all).
+def build_report(request):
+    # pytest-xdist (issue #57): only the first worker of a run builds pwa/dist and stores the
+    # report; the others reuse it. Rebuilding while another worker serves the files fails on
+    # Windows (open files cannot be replaced).
     from filelock import FileLock
-    with FileLock(str(PWA / "test-results" / ".build.lock")):
-        report = build.build(build.BUDGET_BYTES)
+    results = PWA / "test-results"
+    results.mkdir(exist_ok=True)
+    run_id = request.config.workerinput["testrunuid"] if hasattr(request.config, "workerinput") else None
+    marker = results / f".build-{run_id}.json" if run_id else None
+    with FileLock(str(results / ".build.lock")):
+        if marker and marker.exists():
+            report = json.loads(marker.read_text(encoding="utf-8"))
+        else:
+            report = build.build(build.BUDGET_BYTES)
+            if marker:
+                for old in results.glob(".build-*.json"):
+                    old.unlink()
+                marker.write_text(json.dumps(report, default=str), encoding="utf-8")
     assert not report["errors"], report["errors"]
     return report
 
