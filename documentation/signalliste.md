@@ -15,7 +15,7 @@ Arbeitsweise: Die Spalte **UI Soll** ist seit 2026-12-17 festgelegt (Nutzer, #26
 | CS | [can_messages.md](can_messages.md) | maßgeblich für CAN2 (OpenInverter) und CAN0-Kurzfassung |
 | P986 | [porsche_986_messages.md](porsche_986_messages.md) | Spiegel der 986-DBC, offene Punkte des Reverse Engineering |
 | DBC986 | [porsche_986_996_compiled_working.dbc](porsche_986_996_compiled_working.dbc), Hintergrund [vw_pq_messages.md](vw_pq_messages.md), [vw_pq.dbc](vw_pq.dbc) | 986/996- und PQ-Botschaften |
-| ZS | [ZombieSlave_teensybms_dcdc_mvcu.dbc](ZombieSlave_teensybms_dcdc_mvcu.dbc) (Kopie von Zombie-Slave 205cc7c; Master: [Zombie-Slave/documentation](https://github.com/Modellfan/Zombie-Slave/blob/master/documentation/ZombieSlave_teensybms_dcdc_mvcu.dbc)), Kurzfassung in CS, Abschnitt CAN0 | CAN0: TeensyBMS, Zombie-Slave, Tesla-DC/DC, mVCU-Heizung |
+| ZS | [ZombieSlave_teensybms_dcdc_mvcu.dbc](ZombieSlave_teensybms_dcdc_mvcu.dbc) (Kopie von Zombie-Slave 4578d28 plus Vorschläge der VCU in 0x43A; Master: [Zombie-Slave/documentation](https://github.com/Modellfan/Zombie-Slave/blob/master/documentation/ZombieSlave_teensybms_dcdc_mvcu.dbc)), Kurzfassung in CS, Abschnitt CAN0 | CAN0: TeensyBMS, Zombie-Slave, Tesla-DC/DC, mVCU-Heizung |
 | BMS | [TeensyVCU/documentation/CAN_Message_Packing.md](https://github.com/Modellfan/TeensyVCU/blob/master/documentation/CAN_Message_Packing.md) | Packing und CRC der TeensyBMS-Botschaften 0x41A–0x41E |
 | mVCU | [Zombie-Slave/docs/mVCU_Integration.md](https://github.com/Modellfan/Zombie-Slave/blob/master/docs/mVCU_Integration.md) | Schnittstelle Zombie-Slave ↔ mVCU (diese VCU), Heizung 0x43A |
 | TCU | [ESP32S3-TCU data-model.md](https://github.com/Modellfan/ESP32S3-TCU/blob/001-vehicle-companion-spec/specs/001-vehicle-companion-spec/data-model.md), [eboxster-demo.dbc.json](https://github.com/Modellfan/ESP32S3-TCU/blob/001-vehicle-companion-spec/data/can/eboxster-demo.dbc.json) | Werte, die die TCU erwartet |
@@ -335,7 +335,8 @@ Decoder `src/comms/battery_messages.cpp`; Frames mit falscher CRC werden verworf
 | `battery_contactor_state` | Schützzustand | enum | RX | – | Fzg/Akku |  |  |
 | `battery_cm_state`, `battery_cm_dtc`, `battery_precharge_strategy`, `battery_positive_state`, `battery_positive_dtc`, `battery_precharge_state`, `battery_precharge_dtc`, `battery_negative_closed`, `battery_contactor_supply_ok`, `battery_positive_feedback`, `battery_precharge_feedback`, `battery_positive_can_open` | Schützdiagnose TeensyBMS 0x41F (DLC 8, 100 ms, ohne Zähler/CRC) | – | RX | Battery: Zeile „Contactor detail“ (+, Vorladen, −, erster DTC); Rest [E]Battery | – |  | Issue #2 |
 | `battery_energy_discharged_cwh`, `battery_energy_charged_cwh` | Energiezähler TeensyBMS 0x420 seit BMS-Start (entnommen; geladen inkl. Reku), 1 Hz, CRC | 0,01 kWh | RX | [E]Battery; Uhr/Trip (Differenzen) | – |  | Issue #46 |
-| `battery_dtc_flags` | BMS-Fehlerflags | Bits | RX | – | Home (Warnung), Fzg/Akku |  |  |
+| `battery_dtc_flags` | BMS-Fehlerflags (Bit 7 Zellgrenze > 4,25 V / > 65 °C: FAULT bis Neustart) | Bits | RX | Fzg/Akku (BMS faults) | Home (Warnung), Fzg/Akku |  | #62 |
+| `battery_warn_cell_overvoltage`, `battery_warn_cell_undervoltage`, `battery_warn_cell_overtemp` | Zellwarnungen 0x41C Byte 6 Bit 4–6 (> 4,15 V, < 2,70 V, > 60 °C je 1 s), gehen von selbst | bool | RX | Fzg/Akku (BMS warnings) | Home (Warnung), Fzg/Akku |  | #62, BMS-DEC-018 |
 
 #### 0x41D TeensyBMS_SocSoh · Sender TeensyBMS
 
@@ -343,8 +344,8 @@ Decoder `src/comms/battery_messages.cpp`; Frames mit falscher CRC werden verworf
 |---|---|---|---|---|---|---|---|
 | `battery_soc_pct` | Ladestand | % | RX | – (UI sucht `battery_soc` u. a.) | Home, Fzg/Akku, Fzg/Laden | ✓ | , Gesundheit |
 | `battery_soh_pct` | Gesundheit | % | RX | – (UI sucht `battery_soc` u. a.) | Home, Fzg/Akku, Fzg/Laden | ✓ | Ladestand, Gesundheit |
-| `battery_balancing_status` | Balancing | enum | RX | – | Fzg/Akku |  | , BMS-Zustand |
-| `battery_bms_state` | BMS-Zustand | enum | RX | – | Fzg/Akku |  | Balancing, BMS-Zustand |
+| `battery_balancing_status` | Balancing (0 nicht ausgewertet, 1 aktiv, 2 fertig, 3 gesperrt, 4 wartend, 5 unterdrückt) | enum | RX | – | Fzg/Akku |  |  |
+| `battery_bms_state` | BMS-Zustand (0 INIT, 1 OPERATING, 2 SHUTDOWN, 3 FAULT) | enum | RX | – | Fzg/Akku |  |  |
 
 #### 0x41E TeensyBMS_Hmi · Sender TeensyBMS
 

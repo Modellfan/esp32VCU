@@ -29,12 +29,18 @@ struct BatterySignals {
     float max_discharge_a = 0.0f;
     float max_charge_a = 0.0f;
     uint8_t contactor_state = 0;       // 0 INIT, 1 OPEN, 2/3 CLOSING, 4 CLOSED, 5/6 OPENING, 7 FAULT
-    uint8_t dtc_flags = 0;             // bit 0 CAN send, 1 CAN init, 2 pack, 3 contactor, 4 shunt
+    uint8_t dtc_flags = 0;             // bit 0 CAN send, 1 CAN init, 2 pack, 3 contactor, 4 shunt,
+                                       // 5 pack voltage mismatch, 6 pack voltage invalid, 7 cell limit
+                                       // (cell > 4.25 V or > 65 degC: FAULT until restart, #62)
+    // 0x41C byte 6 bits 4-6 (BMS-DEC-018, #62): clear by themselves when the condition is gone.
+    bool warn_cell_overvoltage = false;   // highest cell > 4.15 V for 1 s, charge 0 A
+    bool warn_cell_undervoltage = false;  // lowest cell < 2.70 V for 1 s, discharge 50 A floor
+    bool warn_cell_overtemp = false;      // hottest sensor > 60 degC for 1 s
     // TeensyBMS 0x41D
     float soc_pct = 0.0f;
     float soh_pct = 0.0f;
-    uint8_t balancing_status = 0;      // 0 idle, 1 balancing, 2 finished
-    uint8_t bms_state = 0;             // 0 INIT, 1 OPERATING, 2 FAULT
+    uint8_t balancing_status = 0;      // 0 not evaluated, 1 balancing, 2 finished, 3 blocked, 4 pending, 5 inhibited
+    uint8_t bms_state = 0;             // 0 INIT, 1 OPERATING, 2 SHUTDOWN, 3 FAULT
     // TeensyBMS 0x41E
     float avg_power_kw = 0.0f;         // average energy per hour
     uint16_t remaining_time_s = 0;     // to empty (discharge) or to full (charge)

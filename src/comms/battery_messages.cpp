@@ -76,6 +76,9 @@ bool decodeBattery(const CANMessage &frame) {
             b.max_charge_a = u16(d, 2) * 0.1f;
             b.contactor_state = d[4];
             b.dtc_flags = d[5];
+            b.warn_cell_overvoltage = (d[6] & 0x10U) != 0;   // bits 0-3: counter
+            b.warn_cell_undervoltage = (d[6] & 0x20U) != 0;
+            b.warn_cell_overtemp = (d[6] & 0x40U) != 0;
             return true;
         case 0x41D:  // TeensyBMS_SocSoh
             if (!crcOk(frame)) return false;

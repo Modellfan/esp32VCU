@@ -63,6 +63,16 @@ int main() {
     // 4. only one counter falls (charged reset, discharged higher) also counts as restart
     { Trip trip; trip.frame(100, 50); trip.frame(120, 0); CHECK(trip.t.restarts() == 1 && fabs(trip.out - 1.20) < 1e-6, "one counter falls"); }
 
+    // 5b. 0x41C: cell warnings in byte 6 bits 4-6 (bits 0-3 counter), DTC bit 7 cell limit (issue #62)
+    { CANMessage w; w.id = 0x41C; w.len = 8;
+      uint8_t raw[8] = {0x10, 0x27, 0x00, 0x00, 4, 0x88, 0x50 | 0x07, 0};
+      for (int k = 0; k < 8; k++) w.data[k] = raw[k];
+      w.data[7] = crc8(w.data);
+      CHECK(decodeBattery(w), "0x41C rejected");
+      const params::BatterySignals &b = params::battery;
+      printf("0x41C: dtc %02X warn ov %d uv %d ot %d\n", b.dtc_flags, b.warn_cell_overvoltage, b.warn_cell_undervoltage, b.warn_cell_overtemp);
+      CHECK(b.dtc_flags == 0x88 && b.warn_cell_overvoltage && !b.warn_cell_undervoltage && b.warn_cell_overtemp, "0x41C warnings"); }
+
     // 5. 0x43A carries target SoC and AC current limit in bytes 2/3 (issue #23), CRC over the frame
     { params::charging.target_charge_pct = 85; params::charging.ac_current_limit_a = 10;
       params::heater.heater_request = true; params::panel.charge_plug_override = false;

@@ -66,6 +66,37 @@
     return porscheStatusValue(text);
   }
 
+  // Issue #62: TeensyBMS cell warnings (0x41C byte 6, clear by themselves) and DTC flags (byte 5,
+  // bit 7 cell limit = FAULT until restart). "--" while 0x41C is stale.
+  const BMS_WARNINGS = [["battery_warn_cell_overvoltage", "Cell overvoltage"],
+    ["battery_warn_cell_undervoltage", "Cell undervoltage"], ["battery_warn_cell_overtemp", "Cell overtemperature"]];
+  const BMS_DTC_NAMES = ["CAN send", "CAN init", "Pack", "Contactor", "Shunt", "Pack voltage mismatch",
+    "Pack voltage invalid", "Cell limit"];
+
+  function bmsStale(keys) {
+    const live = state.live || {};
+    return keys.some(function (k) { return live[k] === undefined || live[k] === null || isStaleField(live, k); });
+  }
+
+  function porscheBmsWarningValue() {
+    const keys = BMS_WARNINGS.map(function (w) { return w[0]; });
+    if (bmsStale(keys)) {
+      return porscheStatusValue("--");
+    }
+    const live = state.live || {};
+    const active = BMS_WARNINGS.filter(function (w) { return live[w[0]] === true; }).map(function (w) { return w[1]; });
+    return porscheStatusValue(active.length ? active.join(", ") : "None");
+  }
+
+  function porscheBmsFaultValue() {
+    if (bmsStale(["battery_dtc_flags"])) {
+      return porscheStatusValue("--");
+    }
+    const flags = Number((state.live || {}).battery_dtc_flags) || 0;
+    const names = BMS_DTC_NAMES.filter(function (_, bit) { return (flags & (1 << bit)) !== 0; });
+    return porscheStatusValue(names.length ? names.join(", ") : "None");
+  }
+
   function porscheSduUptimeValue() {
     const live = state.live || {};
     const seconds = firstNumericField(live, ["sdu_uptime_s"]);
@@ -149,6 +180,8 @@
           { label: "Cell temperature", detail: "Min \u2013 max", control: porscheLiveRange("battery_cell_t_min_c", "battery_cell_t_max_c", 0, "\u00B0C") },
           { label: "Contactors", detail: "Contactor state", control: porscheContactorValue() },
           { label: "Contactor detail", detail: "Positive, precharge, negative", control: porscheContactorDetailValue() },
+          { label: "BMS warnings", detail: "Clear by themselves", control: porscheBmsWarningValue() },
+          { label: "BMS faults", detail: "Until BMS restart", control: porscheBmsFaultValue() },
           { label: "Battery charge", detail: "State level", control: porscheValue(level === null ? "--" : String(Math.round(level)), level === null ? "" : "%") },
           { label: "Range", detail: "Estimated range", control: porscheLiveInteger(["battery_range_km"], "km", level === null ? "--" : String(Math.round(resolveBatteryRangeKm(state.live || {}, level)))) }
         ])) +

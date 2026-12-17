@@ -845,6 +845,34 @@ def test_contactor_detail_row(page, server, api):
     assert wait_until(lambda: "--" in row.inner_text(), 5), row.inner_text()
 
 
+def test_bms_warnings_and_faults(page, server, api):
+    """Issue #62: Battery shows the TeensyBMS cell warnings (0x41C byte 6) apart from the DTC
+    faults (byte 5, bit 7 = cell limit); "--" while 0x41C is stale."""
+    values = {"battery_warn_cell_overvoltage": False, "battery_warn_cell_undervoltage": False,
+              "battery_warn_cell_overtemp": False, "battery_dtc_flags": 0}
+    stale = {"on": False}
+
+    def patch(route):
+        response = route.fetch()
+        body = response.json()
+        body.update(values)
+        body["stale"] = list(values) if stale["on"] else []
+        route.fulfill(response=response, json=body)
+
+    page.route(re.compile(r"/api/live"), patch)
+    open_app(page, server)
+    goto_section(page, "vehicle")
+    page.click(".tab:has-text('Battery')")
+    warn = page.locator(".pt-row:has-text('BMS warnings')")
+    fault = page.locator(".pt-row:has-text('BMS faults')")
+    assert wait_until(lambda: "None" in warn.inner_text() and "None" in fault.inner_text(), 5), (warn.inner_text(), fault.inner_text())
+    values.update(battery_warn_cell_overvoltage=True, battery_warn_cell_overtemp=True, battery_dtc_flags=128 + 8)
+    assert wait_until(lambda: "Cell overvoltage, Cell overtemperature" in warn.inner_text(), 5), warn.inner_text()
+    assert wait_until(lambda: "Contactor, Cell limit" in fault.inner_text(), 5), fault.inner_text()
+    stale["on"] = True
+    assert wait_until(lambda: "--" in warn.inner_text() and "--" in fault.inner_text(), 5)
+
+
 def test_pwa_requests_only_firmware_fields(page, server, api):
     """Issue #51 (review A-07): every field the PWA asks for in /api/live?fields= exists in the
     firmware (signal table plus the fields webinterface.cpp adds). A renamed or removed firmware

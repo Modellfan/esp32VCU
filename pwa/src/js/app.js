@@ -2271,6 +2271,8 @@
           "battery_contactor_state",
           "battery_positive_state", "battery_precharge_state", "battery_negative_closed",
           "battery_cm_dtc", "battery_positive_dtc", "battery_precharge_dtc",
+          "battery_dtc_flags", "battery_warn_cell_overvoltage", "battery_warn_cell_undervoltage",
+          "battery_warn_cell_overtemp",
           "battery_pack_power_kw",
           "sdu_udc",
           "sdu_idc",

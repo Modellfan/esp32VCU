@@ -264,7 +264,7 @@ Bit layout, scaling and value tables: [ZombieSlave_teensybms_dcdc_mvcu.dbc](Zomb
 | --- | --- | --- | --- | --- | --- |
 | 0x41A | TeensyBMS_VoltageCurrent | TeensyBMS | 100 ms | yes | `battery_pack_voltage_v`, `battery_pack_current_a` (+ discharge), cell min/max |
 | 0x41B | TeensyBMS_CellTempPower | TeensyBMS | 100 ms | yes | cell temperatures, delta, `battery_pack_power_kw` |
-| 0x41C | TeensyBMS_LimitsFault | TeensyBMS | 100 ms | yes | current limits, contactor state, DTC flags |
+| 0x41C | TeensyBMS_LimitsFault | TeensyBMS | 100 ms | yes | current limits, contactor state, DTC flags (bit 7 cell limit); byte 6 bits 4–6 cell warnings over-/undervoltage, overtemperature (#62) |
 | 0x41D | TeensyBMS_SocSoh | TeensyBMS | 1 s | yes | `battery_soc_pct`, SoH, BMS state (stale after 2.5 s) |
 | 0x41E | TeensyBMS_Hmi | TeensyBMS | 1 s | yes | average power, remaining time and energy (stale after 2.5 s) |
 | 0x437 | ZombieSlave_VcuStatus | Zombie-Slave | 100 ms | yes | `battery_vehicle_state`; `battery_charging_active` = state 7 (CHARGE) |
