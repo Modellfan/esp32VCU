@@ -1037,17 +1037,21 @@ def test_night_mode_from_light_dimmer(page, server, api):
 
 
 def test_trip_rows_show_dash_until_firmware_sends(page, server, api):
-    """VCU-REQ-026: trip since start and total (distance, time, average speed, consumption, net and
-    recuperated energy, no "Energy out"); energy "--" without BMS counters; reset total sends trip_reset=1."""
+    """VCU-REQ-026: tabs "Since start" and "Total" (user 2026-12-18) each with distance, time, average
+    speed, consumption, net and recuperated energy (no "Energy out"); energy "--" without BMS counters;
+    reset only on "Total", it sends trip_reset=1."""
+    labels = ["Distance", "Driving time", "Average speed", "Average consumption", "Net energy", "Energy recuperated"]
     open_app(page, server)
     goto_section(page, "stopwatch")
-    page.wait_for_timeout(800)
-    text = page.locator(".pt-list").inner_text()
-    for label in ["Distance", "Driving time", "Average speed", "Average consumption", "Net energy", "Energy recuperated",
-                  "Since start", "Total", "Reset total"]:
-        assert label in text, label
-    assert "Energy out" not in text
-    for key in ("trip_energy_regen_kwh", "trip_total_energy_regen_kwh"):
+    for index, prefix, reset in [(0, "trip_", False), (1, "trip_total_", True)]:
+        page.click(f".tab[data-tab-index='{index}']")
+        page.wait_for_timeout(800)
+        text = page.locator(".pt-list").inner_text()
+        for label in labels:
+            assert label in text, (index, label)
+        assert ("Reset total" in text) == reset, index
+        assert "Energy out" not in text
+        key = prefix + "energy_regen_kwh"
         assert page.evaluate(f"() => document.querySelector(\"[data-chart-key='{key}']\").textContent") == "--kWh"
     page.click(".pt-row[data-pt-menu-key='opt:trip_reset']")
     page.click("[data-pt-option-key='opt:trip_reset'][data-pt-option-value='1']")

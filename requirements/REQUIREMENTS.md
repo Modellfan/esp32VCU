@@ -306,7 +306,7 @@ Die VCU ersetzt im elektrifizierten Porsche 986 das Verbrennungs-Motorsteuerger�
 - **Typ:** Bedienung
 - **Priorität:** should
 - **Status:** approved (Nutzer 2026-12-16)
-- **Anforderung:** Die Trip-Seite zeigt für „seit Start“ und „gesamt“ Strecke, Fahrzeit, Durchschnittsgeschwindigkeit, Durchschnittsverbrauch, Netto-Energie und rekuperierte Energie (ohne „Energy out“) und bietet „Gesamt zurücksetzen“ mit Bestätigung.
+- **Anforderung:** Die Trip-Seite zeigt in zwei Tabs „Since start“ und „Total“ (Nutzer 2026-12-18) je Strecke, Fahrzeit, Durchschnittsgeschwindigkeit, Durchschnittsverbrauch, Netto-Energie und rekuperierte Energie (ohne „Energy out“) und bietet im Tab „Total“ „Gesamt zurücksetzen“ mit Bestätigung.
 - **Akzeptanz:** Die Seite zeigt beide Blöcke mit diesen Zeilen; „Energy out“ fehlt; nach „Reset“ im Bestätigungsdialog sendet die Oberfläche `trip_reset=1`.
 - **Abhängigkeiten:** VCU-REQ-011, -025
 

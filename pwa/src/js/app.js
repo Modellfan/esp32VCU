@@ -519,10 +519,18 @@
   };
   sections.stopwatch = { image: "a/stopwatch.svg" };
   sections.stopwatch.tabs = [
+    // Trip split into "since start" and "total" (user 2026-12-18)
     {
-      label: "Trip",
-      title: "Stopwatch Trip",
-      subtitle: "Trip timer and distance timing in Porsche-style layout.",
+      label: "Since start",
+      title: "Trip since start",
+      subtitle: "Trip since the VCU started.",
+      rows: [],
+      hero: []
+    },
+    {
+      label: "Total",
+      title: "Trip total",
+      subtitle: "Trip since the last reset, kept over a restart.",
       rows: [],
       hero: []
     },
@@ -534,14 +542,6 @@
       hero: []
     },
     // Lap removed (issue #38: no function without GPS); the tab bar keeps four slots.
-    {
-      label: "",
-      title: "Stopwatch",
-      subtitle: "",
-      rows: [],
-      hero: [],
-      placeholder: true
-    },
     {
       label: "",
       title: "Stopwatch",
@@ -1224,7 +1224,7 @@
     return vehiclePage.porscheVehicleSectionMarkup.apply(null, arguments);
   }
 
-  // Stopwatch page (Trip, Acceleration): js/pages/stopwatch.js (issue #52).
+  // Stopwatch page (Since start, Total, Acceleration): js/pages/stopwatch.js (issue #52).
   const stopwatchPage = window.VcuPages.stopwatch({
     state: state, escapeHtml: escapeHtml, firstNumericField: firstNumericField, porscheValue: porscheValue,
     porscheLiveNumber: porscheLiveNumber, porscheRows: porscheRows, porscheMenuValue: porscheMenuValue,

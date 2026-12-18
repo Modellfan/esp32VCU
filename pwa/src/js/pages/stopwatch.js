@@ -1,5 +1,5 @@
 /*
- * Stopwatch page (tabs Trip and Acceleration), split out of app.js (issue #52, review A-08).
+ * Stopwatch page (tabs Since start, Total and Acceleration), split out of app.js (issue #52, review A-08).
  * app.js calls window.VcuPages.stopwatch(ui) once and passes the shared helpers; the page uses
  * only what it receives, so its dependencies are visible here.
  */
@@ -56,13 +56,15 @@
     ];
   }
 
-  function porscheStopwatchTripMarkup() {
+  // Tabs "Since start" and "Total" (user 2026-12-18); reset only on the total tab.
+  function porscheStopwatchTripMarkup(total) {
     const popup = state.styleTestPopup || "";
     const resetRow = { label: "Reset total", detail: "Total trip to zero", control: porscheMenuValue("", true),
       menuKey: "opt:trip_reset", active: popup === "opt:trip_reset" };
+    const rows = total ? tripRows("trip_total_", "Since reset").concat([resetRow]) : tripRows("trip_", "Since VCU start");
     return "<div class=\"pt-layout pt-layout-drive pt-layout-stopwatch\">" +
       "<section class=\"pt-list\">" +
-        porscheRows(tripRows("trip_", "Since start").concat(tripRows("trip_total_", "Total"), [resetRow])) +
+        porscheRows(rows) +
       "</section>" +
       porscheTrackPhoto("trip") +
       (popup === "opt:trip_reset" ? ecuOptionPopupMarkup("trip_reset") : "") +
@@ -105,7 +107,7 @@
     if (tab === "Acceleration") {
       return porscheStopwatchAccelerationMarkup();
     }
-    return porscheStopwatchTripMarkup();
+    return porscheStopwatchTripMarkup(tab === "Total");
   }
 
   return { TRIP_FIELDS: TRIP_FIELDS, markup: porscheStopwatchMarkup };
