@@ -65,7 +65,8 @@
     motor2_coolant_temp_not_ok: { label: "Coolant warning", detail: "Warning lamp", override: "coolant_warning_override", options: [["auto", "Auto"], ["1", "On"], ["0", "Off"]] },
     motor2_cruise_control_status: { label: "Cruise control status", detail: "Status value", options: [["0", "0"], ["1", "1"], ["2", "2"], ["3", "3"]] },
     reset_calibration: { label: "Reset to defaults", detail: "Needle and temperatures", endpoint: "/api/set", options: [["1", "Reset"], ["0", "Cancel"]] },
-    trip_reset: { label: "Reset total", detail: "Total trip to zero", endpoint: "/api/set", options: [["1", "Reset"], ["0", "Cancel"]] }
+    trip_reset: { label: "Reset total", detail: "Total trip to zero", endpoint: "/api/set", options: [["1", "Reset"], ["0", "Cancel"]] },
+    fault_clear: { label: "Clear log", detail: "Delete all fault entries", endpoint: "/api/faults-clear", options: [["1", "Clear"], ["0", "Cancel"]] }
   };
 
   const ECU_BOOLS = [
@@ -367,7 +368,7 @@
       "<div class=\"pt-popup-panel\">" +
         "<div class=\"pt-popup-title\">" + escapeHtml(def.label) + "</div>" +
         def.options.map(function (option) {
-          const selected = key !== "reset_calibration" && key !== "trip_reset" && option[0] === current;
+          const selected = key !== "reset_calibration" && key !== "trip_reset" && key !== "fault_clear" && option[0] === current;
           return "<button class=\"pt-popup-option\" type=\"button\" data-pt-option-key=\"opt:" + key +
             "\" data-pt-option-value=\"" + escapeHtml(option[0]) + "\" aria-pressed=\"" + (selected ? "true" : "false") + "\">" +
               "<span>" + escapeHtml(option[1]) + "</span>" +

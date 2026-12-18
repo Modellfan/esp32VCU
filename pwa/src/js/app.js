@@ -460,7 +460,9 @@
             field("High Output", boolField("coolant_fan_high_output", "ON", "OFF"))
           ],
           hero: []
-        }
+        },
+        { label: "", title: "", subtitle: "", rows: [], hero: [], placeholder: true },
+        { label: "Faults", title: "Fault log", subtitle: "", rows: [], hero: [], link: "faults", linkTab: 3 }
       ]
     },
   };
@@ -500,7 +502,19 @@
         hero: []
       },
       // own section with its own stage; the tab switches to it (and back via its first tab)
-      { label: "Coolant", title: "Coolant System", subtitle: "", rows: [], hero: [], link: "coolant", linkTab: 1 }
+      { label: "Coolant", title: "Coolant System", subtitle: "", rows: [], hero: [], link: "coolant", linkTab: 1 },
+      { label: "", title: "", subtitle: "", rows: [], hero: [], placeholder: true },
+      { label: "Faults", title: "Fault log", subtitle: "", rows: [], hero: [], link: "faults", linkTab: 3 }
+    ]
+  };
+  // Fault log (issue #61): fourth tab of the Energy Flow area, drawn by js/pages/faults.js.
+  sections.faults = {
+    image: "a/i_car.svg",
+    tabs: [
+      { label: "Energy Flow", title: "Energy Flow", subtitle: "", rows: [], hero: [], link: "ventilation", linkTab: 0 },
+      { label: "Coolant", title: "Coolant System", subtitle: "", rows: [], hero: [], link: "coolant", linkTab: 1 },
+      { label: "", title: "", subtitle: "", rows: [], hero: [], placeholder: true },
+      { label: "Faults", title: "Fault log", subtitle: "Warnings and faults with freeze frame.", rows: [], hero: [] }
     ]
   };
   sections.stopwatch = { image: "a/stopwatch.svg" };
@@ -643,7 +657,8 @@
       const visible = !engineeringOnly || state.engineeringMode;
       button.hidden = !visible;
       button.disabled = !visible;
-      const navSection = state.section === "coolant" ? "ventilation" : state.section;  // coolant is a tab of Energy Flow
+      // coolant and the fault log are tabs of Energy Flow
+      const navSection = state.section === "coolant" || state.section === "faults" ? "ventilation" : state.section;
       button.classList.toggle("active", visible && button.dataset.section === navSection);
     });
   }
@@ -1217,6 +1232,13 @@
   });
   const TRIP_FIELDS = stopwatchPage.TRIP_FIELDS;
 
+  // Fault log page and overlay: js/pages/faults.js (issue #61).
+  const faultsPage = window.VcuPages.faults({
+    state: state, net: net, escapeHtml: escapeHtml, porscheRows: porscheRows, porscheStatusValue: porscheStatusValue,
+    porscheMenuValue: porscheMenuValue, ecuOptionPopupMarkup: ecuOptionPopupMarkup,
+    rerender: function () { renderStyleTestStage(); }
+  });
+
   function porscheStopwatchMarkup() {
     return stopwatchPage.markup();
   }
@@ -1391,6 +1413,8 @@
       ? porscheVehicleSectionMarkup()
       : state.section === "stopwatch"
       ? porscheStopwatchMarkup()
+      : state.section === "faults"
+      ? faultsPage.markup()
       : "";
     const genericChart = state.chart.tile && state.chart.tile.generic ? porscheStyleChartMarkup(state.chart.tile, "is-full") : "";
     patchStage(styleTestStage,
@@ -1704,6 +1728,10 @@
         return;
       }
       const menuRow = event.target.closest(".pt-row[data-pt-menu-key]");
+      if (menuRow && menuRow.getAttribute("data-pt-menu-key") === "fault-export") {
+        faultsPage.exportLog();  // fault log (issue #61): download, no popup
+        return;
+      }
       if (menuRow) {
         if (state.styleTestPopup) {
           return;
@@ -1788,6 +1816,10 @@
         if (key === "trip_reset") {
           if (value === "1") {
             net.set("trip_reset", 1, "/api/set");
+          }
+        } else if (key === "fault_clear") {
+          if (value === "1") {
+            faultsPage.clearLog();
           }
         } else if (key === "reset_calibration") {
           if (value === "1") {
@@ -2050,7 +2082,7 @@
   function renderView() {
     const isHome = state.section === "home";
     const isCoolant = state.section === "coolant";
-    const isPorscheStage = state.section === "stopwatch" || state.section === "vehicle" || state.section === "ventilation" || state.section === "ecu" || state.section === "devices" || state.section === "flow";
+    const isPorscheStage = state.section === "stopwatch" || state.section === "faults" || state.section === "vehicle" || state.section === "ventilation" || state.section === "ecu" || state.section === "devices" || state.section === "flow";
     const activeSection = currentSection();
     const activeTab = currentTab();
     const isTileBoard = isCurrentTabTileBoard();
@@ -2333,6 +2365,7 @@
       "ap_ip",
       "light_dimmer",            // night mode on every page
       "fw_version", "api_version", // firmware/PWA contract (issue #51)
+      "fault_seq", "fault_boot", "fault_active_faults", "fault_active_warnings", "fault_clock_set", // fault log (issue #61)
       "battery_charging_active", // plug icon in the top bar on every page
       "battery_charge_power_w",
       "battery_plug_connected"
@@ -2413,6 +2446,7 @@
     syncBatteryControlsFromLive(state.live);
     markLiveSuccess();
     appendChartSample();
+    faultsPage.onLive(state.live);
   }
 
   // Issue #56: pushed frames (WebSocket /ws) take the place of the poll while they arrive in time.

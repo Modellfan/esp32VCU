@@ -59,6 +59,10 @@ class Api:
     def fault(self, mode: str, delay_ms: int = 0):
         return self._get(f"/__test/fault?mode={mode}&delay_ms={delay_ms}")
 
+    def fault_event(self, code: int, severity: str = "warning", active: bool = True):
+        """Fault log entry in the mock like the firmware (issue #61)."""
+        return self._get(f"/__test/fault-event?code={code}&severity={severity}&active={1 if active else 0}")
+
     def push(self, on: bool):
         """Live push over WebSocket /ws on or off (issue #56; off after reset)."""
         return self._get(f"/__test/ws?on={1 if on else 0}")

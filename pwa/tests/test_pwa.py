@@ -51,10 +51,10 @@ def visible_tabs(page):
 
 
 def goto_section(page, section):
-    if section == "coolant":  # tab "Coolant" of the Energy Flow page
+    if section in ("coolant", "faults"):  # tabs "Coolant" and "Faults" of the Energy Flow page
         page.click(".l1-icon[data-section='ventilation']")
         page.wait_for_timeout(250)
-        page.click(".tab[data-tab-index='1']")
+        page.click(".tab[data-tab-index='%d']" % (1 if section == "coolant" else 3))
     else:
         page.click(f".l1-icon[data-section='{section}']")
     page.wait_for_timeout(250)
@@ -156,8 +156,9 @@ def test_every_section_and_tab_renders(page, server):
             result = page.evaluate(VIEW_CHECK_JS)
             label = f"{section}-{tab}"
             screenshot(page, f"view-{label}")
-            linked = {"ventilation": "coolant", "coolant": "ventilation"}  # tabs that switch the page
-            assert result["section"] in (section, linked.get(section)), label
+            # tabs that switch the page (Energy Flow area: Coolant, Faults)
+            linked = {"ventilation": ("coolant", "faults"), "coolant": ("ventilation", "faults"), "faults": ("ventilation", "coolant")}
+            assert result["section"] in (section,) + linked.get(section, ()), label
             assert not result["bad"], (label, result["bad"])
             assert not result["brokenImages"], (label, result["brokenImages"])
             assert result["scrollW"] <= VIEWPORT["width"], (label, result)
@@ -871,6 +872,75 @@ def test_bms_warnings_and_faults(page, server, api):
     assert wait_until(lambda: "Contactor, Cell limit" in fault.inner_text(), 5), fault.inner_text()
     stale["on"] = True
     assert wait_until(lambda: "--" in warn.inner_text() and "--" in fault.inner_text(), 5)
+
+
+def overlay_text(page):
+    return page.evaluate("() => { const o = document.querySelector('.fault-overlay'); return o && !o.hidden ? o.innerText : ''; }")
+
+
+def test_fault_overlay_log_and_detail(page, server, api):
+    """Issue #61 (VCU-REQ-027): a new fault shows the overlay over the menu (closes with X); the
+    Faults tab of the Energy Flow area lists it, a tap shows text and freeze frame."""
+    open_app(page, server)
+    page.wait_for_timeout(1200)
+    assert overlay_text(page) == ""
+    api.fault_event(211, "fault")
+    assert wait_until(lambda: "Contactor manager fault" in overlay_text(page), 5), overlay_text(page)
+    assert "FAULT" in overlay_text(page)  # upper case by CSS
+    page.click(".fault-overlay-close")
+    assert wait_until(lambda: overlay_text(page) == "", 3)
+    goto_section(page, "faults")
+    row = page.locator(".pt-row:has-text('Contactor manager fault')")
+    row.wait_for()
+    assert "active" in row.inner_text()
+    row.click()
+    detail = page.locator(".pt-fault-detail")
+    detail.wait_for()
+    text = detail.inner_text()
+    assert "Stop safely" in text and "42 km/h" in text and "61.5 %" in text and "352.1 V" in text, text
+    screenshot(page, "faults-detail")
+    page.mouse.click(150, 300)  # beside the popup
+    assert wait_until(lambda: page.locator(".pt-fault-detail").count() == 0, 3)
+    assert not page.probe.errors and not page.probe.console_errors, (page.probe.errors, page.probe.console_errors)
+
+
+def test_fault_overlay_warning_once_per_drive(page, server, api):
+    """Issue #61: the same warning shows the overlay once per drive, a fault on every occurrence;
+    a tap beside the overlay closes it."""
+    open_app(page, server)
+    page.wait_for_timeout(1200)
+    api.fault_event(101, "warning")
+    assert wait_until(lambda: "Cell overvoltage" in overlay_text(page), 5)
+    page.mouse.click(30, 30)  # beside the panel
+    assert wait_until(lambda: overlay_text(page) == "", 3)
+    api.fault_event(101, "warning")
+    page.wait_for_timeout(2000)
+    assert overlay_text(page) == ""
+    api.fault_event(220, "fault")
+    assert wait_until(lambda: "Inverter error" in overlay_text(page), 5)
+    page.click(".fault-overlay-close")
+    api.fault_event(220, "fault")
+    assert wait_until(lambda: "Inverter error" in overlay_text(page) and "2×" in overlay_text(page), 5), overlay_text(page)
+
+
+def test_fault_log_clear_export_and_clock(page, server, api):
+    """Issue #61: Export saves the log as a file, Clear log empties it after confirmation; the
+    PWA gives the VCU its wall clock (clock_epoch)."""
+    api.fault_event(230, "fault", active=False)
+    api.fault_event(102, "warning", active=False)
+    open_app(page, server)
+    goto_section(page, "faults")
+    page.locator(".pt-row:has-text('DC/DC fault')").wait_for()
+    assert any(s["key"] == "clock_epoch" for s in api.stats()["sets"])
+    with page.expect_download() as info:
+        page.click(".pt-row:has-text('Export')")
+    download = info.value
+    assert download.suggested_filename.startswith("vcu-faults-") and download.suggested_filename.endswith(".json")
+    data = json.loads(open(download.path(), encoding="utf-8").read())
+    assert [e["title"] for e in data["entries"]] == ["Cell undervoltage", "DC/DC fault"], data
+    page.click(".pt-row:has-text('Clear log')")
+    page.click(".pt-popup-option[data-pt-option-value='1']")
+    assert wait_until(lambda: "No entries" in page.locator(".pt-list").inner_text(), 5)
 
 
 def test_pwa_requests_only_firmware_fields(page, server, api):

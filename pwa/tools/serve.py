@@ -11,6 +11,8 @@ pwa/tools/mock_api.py). Test control endpoints (not on the VCU):
         array, empty, garbage, stale_set, static_down, all_down
   GET /__test/ws?on=1  live push over WebSocket /ws on (issue #56); off by default, then /ws
         accepts and closes at once, so routed /api/live tests keep using the poll
+  GET /__test/fault-event?code=101&severity=warning|fault&active=1   fault log entry like the
+        firmware (issue #61): same code in the same boot raises the count; fault_seq + 1
   GET /__test/stats    request counters, max concurrent /api/live, recorded sets, ws frames
   GET /__test/reset    reset faults and counters
 
@@ -51,6 +53,14 @@ STATS = {"live": 0, "set": 0, "static": 0, "concurrent_live": 0, "max_concurrent
          "sets": [], "live_times": [], "ws_connects": 0, "ws_frames": 0, "ws_subscription": ""}
 WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 STALE_VALUES: dict[str, object] = {}
+FAULTS = {"boot": 1, "entries": [], "next_seq": 1}  # fault log (issue #61), newest first
+
+
+def fault_fields() -> dict:
+    entries = FAULTS["entries"]
+    return {"fault_boot": FAULTS["boot"],
+            "fault_active_faults": sum(1 for e in entries if e["active"] and e["severity"] == "fault"),
+            "fault_active_warnings": sum(1 for e in entries if e["active"] and e["severity"] == "warning")}
 
 
 def reset() -> None:
@@ -59,11 +69,13 @@ def reset() -> None:
         STATS.update(live=0, set=0, static=0, concurrent_live=0, max_concurrent_live=0, sets=[], live_times=[],
                      ws_connects=0, ws_frames=0, ws_subscription="")
         STALE_VALUES.clear()
+        FAULTS.update(boot=1, entries=[], next_seq=1)
     with mock.MOCK_LOCK:
         mock.MOCK_STATE.clear()
         mock.MOCK_STATE.update(mock.MOCK_LIVE)
         mock.MOCK_STATE.setdefault("coolant_fan_level", 0)
         mock.MOCK_STATE.setdefault("digital_pot_pct", 0)
+        mock.MOCK_STATE.update(fault_seq=0, fault_clock_set=False, **fault_fields())
         mock.MOCK_START_MONOTONIC = time.monotonic()
         mock.update_dynamic_mock_state()
 
@@ -118,10 +130,16 @@ class Handler(BaseHTTPRequestHandler):
         path = unquote(url.path)
         if path == "/api/energy-flow-layout":
             return self._save_layout()
-        if path not in ("/api/set", "/api/set-ecu", "/api/set-cluster"):
+        if path not in ("/api/set", "/api/set-ecu", "/api/set-cluster", "/api/faults-clear"):
             return self._send(404, b"Not found", "text/plain")
         if self.headers.get("X-VCU") != "1":
             return self._json({"error": "POST with header X-VCU: 1 required"}, 403)
+        if path == "/api/faults-clear":
+            with LOCK:
+                FAULTS["entries"] = []
+            with mock.MOCK_LOCK:
+                mock.MOCK_STATE.update(fault_fields())
+            return self._json({"ok": True})
         return self._api(path, parse_qs(url.query))
 
     def do_GET(self) -> None:
@@ -151,6 +169,27 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 FAULT["ws"] = query.get("on", ["1"])[0] == "1"
             return self._json({"ok": True, "ws": FAULT["ws"]})
+        if path == "/__test/fault-event":
+            code = int(query.get("code", ["101"])[0])
+            severity = query.get("severity", ["warning"])[0]
+            active = query.get("active", ["1"])[0] == "1"
+            with LOCK:
+                same = [e for e in FAULTS["entries"] if e["code"] == code and e["boot"] == FAULTS["boot"]]
+                if same:
+                    same[0]["count"] += 1
+                    same[0]["active"] = active
+                else:
+                    FAULTS["entries"].insert(0, {
+                        "seq": FAULTS["next_seq"], "code": code, "severity": severity, "active": active, "count": 1,
+                        "boot": FAULTS["boot"], "first_s": 75, "last_s": 75, "epoch": 0, "detail": 0,
+                        "ff": {"vehicle_state": 6, "speed_kmh": 42.0, "soc_pct": 61.5, "pack_v": 352.1, "pack_a": 48.0,
+                               "cell_v_min": 3.651, "cell_v_max": 3.702, "cell_t_min_c": 21, "cell_t_max_c": 27,
+                               "tmphs_c": 41, "tmpm_c": 55, "udc_v": 351.0, "total_km": 1234.5}})
+                    FAULTS["next_seq"] += 1
+            with mock.MOCK_LOCK:
+                mock.MOCK_STATE["fault_seq"] = mock.MOCK_STATE.get("fault_seq", 0) + 1
+                mock.MOCK_STATE.update(fault_fields())
+            return self._json({"ok": True})
         if path == "/__test/stats":
             with LOCK:
                 return self._json(dict(STATS))
@@ -178,6 +217,10 @@ class Handler(BaseHTTPRequestHandler):
 
         if path == "/api/live":
             return self._live(query, mode)
+        if path == "/api/faults":
+            with LOCK:
+                body = {"boot": FAULTS["boot"], "uptime_s": 100, "clock_set": False, "entries": list(FAULTS["entries"])}
+            return self._json(body)
         if path == "/api/signals":
             return self._json({"timeout_ms": 500, "signals": mock.SIGNAL_CATALOG})
         if path in ("/api/set", "/api/set-ecu", "/api/set-cluster"):
@@ -317,6 +360,9 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     number = float(raw)
                 except ValueError:
+                    continue
+                if key == "clock_epoch":
+                    mock.MOCK_STATE["fault_clock_set"] = True  # like the firmware (issue #61)
                     continue
                 if key in limits:
                     low, high = limits[key]
