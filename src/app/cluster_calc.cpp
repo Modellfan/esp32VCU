@@ -55,7 +55,6 @@
 #define FUEL_STEP_UL 500U
 #define FUEL_MAX_L 60.0f  // user 2026-12-17 (issues #24, #42): simulation up to 60 l, about 1 h
 #define FUEL_SLICE_MS 30U  // fuel simulation step, independent of the ECU task period
-#define NUM_FUEL_OVERFLOW_FLAG 5U
 #define MO5_VERBRAUCH_MAX 0x7FFFU
 #define MO5_VERBRAUCH_WRAP (MO5_VERBRAUCH_MAX + 1U)
 
@@ -77,8 +76,6 @@ static inline float lerpf(float a, float b, float t) {
     return a + (b - a) * t;
 }
 
-static uint32_t s_mo5LastOverflowCount = 0U;
-static uint8_t s_mo5OverflowFlagTicksRemaining = 0U;
 
 static void updateAccelerationTiming(float vehicleSpeedKmh, bool speedFresh) {
     static bool armed = false;
@@ -160,16 +157,10 @@ static void updateMo5FuelFromTotalFuel(float totalFuelL) {
     const uint32_t overflowCount = totalFuel_uL / MO5_VERBRAUCH_WRAP;
     const uint32_t rawAfterOverflow = totalFuel_uL % MO5_VERBRAUCH_WRAP;
 
-    if (overflowCount != s_mo5LastOverflowCount) {
-        s_mo5OverflowFlagTicksRemaining = NUM_FUEL_OVERFLOW_FLAG;
-        s_mo5LastOverflowCount = overflowCount;
-    }
-
+    // Like the original DME (996 log crikey996, DBC MO5_UeberlVerb): the flag toggles at every
+    // wrap of the 15-bit counter and holds its state, so bits 16-31 form one 16-bit counter.
     params::ecu.mo5_verbrauch_ul = rawAfterOverflow;
-    params::ecu.mo5_ueberlverb = (s_mo5OverflowFlagTicksRemaining > 0U);
-    if (s_mo5OverflowFlagTicksRemaining > 0U) {
-        s_mo5OverflowFlagTicksRemaining--;
-    }
+    params::ecu.mo5_ueberlverb = (overflowCount & 1U) != 0U;
 }
 
 float powerPercent(float battVoltage_V, float motorCurrent_A, uint8_t refMode) {

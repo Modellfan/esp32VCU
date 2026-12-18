@@ -1,7 +1,7 @@
 // Engineering page "Flow" (2026-11-17): Simulink-like block diagrams of the firmware
 // calculation in src/app/cluster_calc.cpp, with the live values in the blocks.
 // Needle: inverter DC power -> power share -> needle map -> override -> 0x280 engine speed.
-// Fuel:   fixed step every 30 ms -> total fuel -> 15-bit counter + overflow flag -> 0x4E0.
+// Fuel:   fixed step every 30 ms -> total fuel -> 15-bit counter + overflow flag (toggles per wrap) -> 0x4E0.
 //
 // Layout rules (keep when changing): 5 columns (COL) and 4 rows (ROW) on a fixed grid; blocks
 // 150 x 64 (tables taller); inputs/outputs are pills, calculations rectangles; wires only
@@ -11,7 +11,7 @@
 (function () {
   const FW = {
     refVoltage: 348, driveCurrent: 300, regenCurrent: 100, deadband: 0.05,
-    fuelStepUl: 500, fuelSliceMs: 30, fuelMaxL: 20, counterWrap: 32768, overflowCycles: 5
+    fuelStepUl: 500, fuelSliceMs: 30, fuelMaxL: 60, counterWrap: 32768
   };
   const KEYS = {
     Needle: ["sdu_udc", "sdu_idc", "sdu_seldir", "cluster_sdu_data_ok", "cluster_power_percent_max",
@@ -199,9 +199,9 @@
       block(4, y, "mod 32768", raw === null ? "--" : String(raw), "", { active: true }) +
       [0, 1, 2, 3].map(function (c) { return wire([[right(c), y], [COL[c + 1], y]], c >= 2 || !full); }).join("") +
       // column 3: overflow
-      block(3, y2, "÷ 32768", "wraps " + (wraps === null ? "--" : wraps), "flag " + FW.overflowCycles + " cycles on change", { active: flag }) +
+      block(3, y2, "÷ 32768", "wraps " + (wraps === null ? "--" : wraps), "flag toggles per wrap", { active: flag }) +
       wire([[mid(3), y + H / 2], [mid(3), y2 - H / 2]], true) +
-      block(3, y3, "0x4E0 overflow", flag ? "1" : "0", "", { port: true, active: flag, warn: flag }) +
+      block(3, y3, "0x4E0 overflow", flag ? "1" : "0", "", { port: true, active: flag }) +
       wire([[mid(3), y2 + H / 2], [mid(3), y3 - H / 2]], flag) +
       // column 4: override and counter
       block(4, y2, "Override", override ? "fixed" : "auto", "", { active: override, warn: override }) +

@@ -271,7 +271,7 @@ CM_ SG_ 1248 MO5_OBD_2 "OBD/MIL lamp control.";
 CM_ SG_ 1248 MO5_KlimaKompr "AC compressor off request.";
 CM_ SG_ 1248 MO5_Feld_kuehl "Map cooling installed and OK.";
 CM_ SG_ 1248 MO5_KliKo_Red "AC compressor power reduction.";
-CM_ SG_ 1248 MO5_UeberlVerb "Consumption counter overflow. crikey996 (2026-12-18): toggles at every wrap of the 15-bit counter and holds its state (5 wraps at 53.4, 82.9, 99.3, 133.6, 180.0 s), so bits 16-31 act as one 16-bit counter. The VCU instead sets it for 5 frames per wrap (src/app/cluster_calc.cpp); a cluster reading 16 bits would then count 32 768 extra per wrap - OPEN (986 #16): check on the cluster/trip computer.";
+CM_ SG_ 1248 MO5_UeberlVerb "Consumption counter overflow. crikey996 (2026-12-18): toggles at every wrap of the 15-bit counter and holds its state (5 wraps at 53.4, 82.9, 99.3, 133.6, 180.0 s), so bits 16-31 act as one 16-bit counter. Until 2026-12-18 the VCU set it only for 5 frames per wrap, which a cluster reading 16 bits would count as 32 768 extra per wrap; since then the VCU toggles it like the 996 (src/app/cluster_calc.cpp, bench: flag follows the parity of the wrap count). OPEN (986 #16): check the trip computer consumption in the car.";
 CM_ SG_ 416 BR1_ASR_Anf "ASR request.";
 CM_ SG_ 416 BR1_MSR_Anf "MSR request.";
 CM_ SG_ 416 BR1_ABS_Brems "ABS control active.";
