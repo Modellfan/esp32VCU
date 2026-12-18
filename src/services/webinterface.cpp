@@ -41,7 +41,7 @@ namespace {
 constexpr size_t MAX_FIELDS = 256;
 // /api/live contract version (issue #51): raise when a field is renamed or removed; the PWA
 // checks it against VCU_API_VERSION in pwa/src/js/app.js.
-constexpr uint32_t VCU_API_VERSION = 1;
+constexpr uint32_t VCU_API_VERSION = 2;  // 2: wheel speeds renamed (2026-12-18)
 constexpr uint16_t HTTP_PORT = 80;
 constexpr uint16_t HTTP_MAX_SOCKETS = 7;      // of CONFIG_LWIP_MAX_SOCKETS 16; oldest is purged
 constexpr uint16_t HTTP_RECV_TIMEOUT_S = 2;   // a started request that stalls is dropped after 2 s

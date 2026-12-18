@@ -16,6 +16,7 @@
   const porscheMenuValue = ui.porscheMenuValue;
   const ecuOptionPopupMarkup = ui.ecuOptionPopupMarkup;
   const currentTab = ui.currentTab;
+  const withEngineeringSignals = ui.withEngineeringSignals;
 
   function porscheStopwatchValue(value, unit) {
     if (value === null || value === undefined || value === "--") {
@@ -64,7 +65,7 @@
     const rows = total ? tripRows("trip_total_", "Since reset").concat([resetRow]) : tripRows("trip_", "Since VCU start");
     return "<div class=\"pt-layout pt-layout-drive pt-layout-stopwatch\">" +
       "<section class=\"pt-list\">" +
-        porscheRows(rows) +
+        porscheRows(withEngineeringSignals("trip", rows)) +
       "</section>" +
       porscheTrackPhoto("trip") +
       (popup === "opt:trip_reset" ? ecuOptionPopupMarkup("trip_reset") : "") +

@@ -1228,7 +1228,7 @@
   const stopwatchPage = window.VcuPages.stopwatch({
     state: state, escapeHtml: escapeHtml, firstNumericField: firstNumericField, porscheValue: porscheValue,
     porscheLiveNumber: porscheLiveNumber, porscheRows: porscheRows, porscheMenuValue: porscheMenuValue,
-    ecuOptionPopupMarkup: ecuOptionPopupMarkup, currentTab: currentTab
+    ecuOptionPopupMarkup: ecuOptionPopupMarkup, currentTab: currentTab, withEngineeringSignals: withEngineeringSignals
   });
   const TRIP_FIELDS = stopwatchPage.TRIP_FIELDS;
 
@@ -1236,7 +1236,7 @@
   const faultsPage = window.VcuPages.faults({
     state: state, net: net, escapeHtml: escapeHtml, porscheRows: porscheRows, porscheStatusValue: porscheStatusValue,
     porscheMenuValue: porscheMenuValue, ecuOptionPopupMarkup: ecuOptionPopupMarkup,
-    rerender: function () { renderStyleTestStage(); }
+    withEngineeringSignals: withEngineeringSignals, rerender: function () { renderStyleTestStage(); }
   });
 
   function porscheStopwatchMarkup() {
@@ -1917,7 +1917,7 @@
   });
 
   // /api/live contract (issue #51): must match VCU_API_VERSION in src/services/webinterface.cpp.
-  const VCU_API_VERSION = 1;
+  const VCU_API_VERSION = 2;  // 2: wheel speeds wheel_speed_*_kmh (2026-12-18)
 
   function apiMismatch() {
     const v = (state.live || {}).api_version;

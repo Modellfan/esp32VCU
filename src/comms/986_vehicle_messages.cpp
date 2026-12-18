@@ -13,17 +13,17 @@ bool decode986Vehicle0x2A8(const CANMessage &frame) {
     }
 
     params::vehicle.frei_bremse_3_1 = readBitsLE(frame.data, 0, 1) != 0;
-    const uint16_t rawLegacyFL = (uint16_t)readBitsLE(frame.data, 1, 15);
+    const uint16_t rawWheelFL = (uint16_t)readBitsLE(frame.data, 1, 15);
     params::vehicle.frei_bremse_3_2 = readBitsLE(frame.data, 16, 1) != 0;
-    const uint16_t rawLegacyFR = (uint16_t)readBitsLE(frame.data, 17, 15);
+    const uint16_t rawWheelFR = (uint16_t)readBitsLE(frame.data, 17, 15);
     params::vehicle.frei_bremse_3_3 = readBitsLE(frame.data, 32, 1) != 0;
-    const uint16_t rawLegacyRL = (uint16_t)readBitsLE(frame.data, 33, 15);
+    const uint16_t rawWheelRL = (uint16_t)readBitsLE(frame.data, 33, 15);
     params::vehicle.frei_bremse_3_4 = readBitsLE(frame.data, 48, 1) != 0;
-    const uint16_t rawLegacyRR = (uint16_t)readBitsLE(frame.data, 49, 15);
-    params::vehicle.wheel_speed_fl_legacy = rawLegacyFL * 0.01f;
-    params::vehicle.wheel_speed_fr_legacy = rawLegacyFR * 0.01f;
-    params::vehicle.wheel_speed_rl_legacy = rawLegacyRL * 0.01f;
-    params::vehicle.wheel_speed_rr_legacy = rawLegacyRR * 0.01f;
+    const uint16_t rawWheelRR = (uint16_t)readBitsLE(frame.data, 49, 15);
+    params::vehicle.wheel_speed_fl = rawWheelFL * 0.01f;
+    params::vehicle.wheel_speed_fr = rawWheelFR * 0.01f;
+    params::vehicle.wheel_speed_rl = rawWheelRL * 0.01f;
+    params::vehicle.wheel_speed_rr = rawWheelRR * 0.01f;
 
     return true;
 }
@@ -35,19 +35,19 @@ void encode986Vehicle0x2A8(CANMessage &frame) {
         frame.data[i] = 0;
     }
 
-    const uint16_t rawLegacyFL = clampU16((int32_t)(params::vehicle.wheel_speed_fl_legacy / 0.01f + 0.5f));
-    const uint16_t rawLegacyFR = clampU16((int32_t)(params::vehicle.wheel_speed_fr_legacy / 0.01f + 0.5f));
-    const uint16_t rawLegacyRL = clampU16((int32_t)(params::vehicle.wheel_speed_rl_legacy / 0.01f + 0.5f));
-    const uint16_t rawLegacyRR = clampU16((int32_t)(params::vehicle.wheel_speed_rr_legacy / 0.01f + 0.5f));
+    const uint16_t rawWheelFL = clampU16((int32_t)(params::vehicle.wheel_speed_fl / 0.01f + 0.5f));
+    const uint16_t rawWheelFR = clampU16((int32_t)(params::vehicle.wheel_speed_fr / 0.01f + 0.5f));
+    const uint16_t rawWheelRL = clampU16((int32_t)(params::vehicle.wheel_speed_rl / 0.01f + 0.5f));
+    const uint16_t rawWheelRR = clampU16((int32_t)(params::vehicle.wheel_speed_rr / 0.01f + 0.5f));
 
     writeBitsLE(frame.data, 0, 1, params::vehicle.frei_bremse_3_1 ? 1U : 0U);
-    writeBitsLE(frame.data, 1, 15, rawLegacyFL);
+    writeBitsLE(frame.data, 1, 15, rawWheelFL);
     writeBitsLE(frame.data, 16, 1, params::vehicle.frei_bremse_3_2 ? 1U : 0U);
-    writeBitsLE(frame.data, 17, 15, rawLegacyFR);
+    writeBitsLE(frame.data, 17, 15, rawWheelFR);
     writeBitsLE(frame.data, 32, 1, params::vehicle.frei_bremse_3_3 ? 1U : 0U);
-    writeBitsLE(frame.data, 33, 15, rawLegacyRL);
+    writeBitsLE(frame.data, 33, 15, rawWheelRL);
     writeBitsLE(frame.data, 48, 1, params::vehicle.frei_bremse_3_4 ? 1U : 0U);
-    writeBitsLE(frame.data, 49, 15, rawLegacyRR);
+    writeBitsLE(frame.data, 49, 15, rawWheelRR);
 }
 
 bool decode986Vehicle0x1A0(const CANMessage &frame) {

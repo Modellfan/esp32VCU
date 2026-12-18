@@ -158,18 +158,18 @@ Keine Signale bekannt (nur Rohbytes).
 
 Sender: ABS_PSM · DLC 8 · Zyklus 20 ms (Original) · [zur Übersicht](#übersicht)
 
-0x2A8. Wheel speeds, legacy 15-bit variant. Verified while driving (fahrt1/fahrt2, 2026-12-16): each wheel r = 0.9998-0.9999 with BR1_Rad_kmh and matches the 0x4A1 pulse counter of the same wheel.
+0x2A8. Wheel speeds, 15 bit at bit 1/17/33/49 (bit 0 of each word unused). Verified while driving (fahrt1/fahrt2, 2026-12-16): each wheel r = 0.9998-0.9999 with BR1_Rad_kmh and matches the 0x4A1 pulse counter of the same wheel.
 
 | Signal | Start | Len | Byteorder | Typ | Faktor | Offset | Bereich | Einheit | Empfänger | Kommentar | Werte |
 | --- | ---: | ---: | --- | --- | ---: | ---: | --- | --- | --- | --- | --- |
 | `Frei_Bremse_3_1` | 0 | 1 | Intel | Bool | 1 | 0 | 0 … 1 | - | UNKNOWN | - | - |
-| `WheelSpeed_LF_15b_legacy` | 1 | 15 | Intel | U15 | 0.01 | 0 | 0 … 327.67 | km/h | UNKNOWN | - | - |
+| `WheelSpeed_LF` | 1 | 15 | Intel | U15 | 0.01 | 0 | 0 … 327.67 | km/h | UNKNOWN | - | - |
 | `Frei_Bremse_3_2` | 16 | 1 | Intel | Bool | 1 | 0 | 0 … 1 | - | UNKNOWN | - | - |
-| `WheelSpeed_RF_15b_legacy` | 17 | 15 | Intel | U15 | 0.01 | 0 | 0 … 327.67 | km/h | UNKNOWN | - | - |
+| `WheelSpeed_RF` | 17 | 15 | Intel | U15 | 0.01 | 0 | 0 … 327.67 | km/h | UNKNOWN | - | - |
 | `Frei_Bremse_3_3` | 32 | 1 | Intel | Bool | 1 | 0 | 0 … 1 | - | UNKNOWN | - | - |
-| `WheelSpeed_LR_15b_legacy` | 33 | 15 | Intel | U15 | 0.01 | 0 | 0 … 327.67 | km/h | UNKNOWN | - | - |
+| `WheelSpeed_LR` | 33 | 15 | Intel | U15 | 0.01 | 0 | 0 … 327.67 | km/h | UNKNOWN | - | - |
 | `Frei_Bremse_3_4` | 48 | 1 | Intel | Bool | 1 | 0 | 0 … 1 | - | UNKNOWN | - | - |
-| `WheelSpeed_RR_15b_legacy` | 49 | 15 | Intel | U15 | 0.01 | 0 | 0 … 327.67 | km/h | UNKNOWN | - | - |
+| `WheelSpeed_RR` | 49 | 15 | Intel | U15 | 0.01 | 0 | 0 … 327.67 | km/h | UNKNOWN | - | - |
 
 <a id="msg-0x1a0"></a>
 ### 0x1A0 ABS_1

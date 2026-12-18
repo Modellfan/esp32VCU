@@ -180,7 +180,12 @@ def test_every_field_on_one_engineering_page(page, server, api):
     names = [e["name"] for e in catalog]
     assert len(names) == len(set(names))
     assert set(names) == expected, (expected - set(names), set(names) - expected)
-    pages = {"engine", "battery", "charger", "vehicle", "zombie", "dcdc", "emulation", "needle", "can", "wifi"}
+    pages = {"engine", "battery", "charger", "vehicle", "zombie", "dcdc", "emulation", "needle", "can", "wifi", "trip", "faults"}
+    # trip values on the stopwatch tabs, fault log values on the Faults tab, never on Wi-Fi (2026-12-18)
+    assert all(e["page"] == "trip" for e in catalog if e["name"].startswith("trip_"))
+    assert all(e["page"] == "faults" for e in catalog if e["name"].startswith("fault_"))
+    # readable label when there is no own one, the API name stays visible below it
+    assert next(e for e in catalog if e["name"] == "battery_cell_delta_mv")["label"] == "Cell delta"
     assert {e["page"] for e in catalog} <= pages
     assert all(e["page"] == "dcdc" for e in catalog if e["name"].startswith("dcdc_"))
     assert next(e for e in catalog if e["name"] == "can1_tec")["label"] == "CAN1 transmit error counter"
@@ -978,7 +983,7 @@ def test_pwa_requests_only_firmware_fields(page, server, api):
 def test_api_version_mismatch_warns(page, server, api):
     """Issue #51: a firmware with another api_version marks the clock like a lost connection and the
     network popup names the versions; the matching version does not."""
-    version = {"api": 1}
+    version = {"api": 2}  # VCU_API_VERSION 2 since 2026-12-18 (wheel speeds renamed)
 
     def patch(route):
         response = route.fetch()
@@ -991,13 +996,13 @@ def test_api_version_mismatch_warns(page, server, api):
     open_app(page, server)
     page.wait_for_timeout(1200)
     assert not is_offline_marked(page)
-    version["api"] = 2
+    version["api"] = 3
     assert wait_until(lambda: is_offline_marked(page), 5)
     goto_section(page, "vehicle")  # the clock is shown on the vehicle pages, not on Home
     page.click("#topbarTime")
     page.wait_for_selector("[data-fw-version]")
     text = page.locator("[data-fw-version]").inner_text()
-    assert "API 2" in text and "erwartet 1" in text, text
+    assert "API 3" in text and "erwartet 2" in text, text
 
 
 def test_missing_values_show_dash(page, server, api):

@@ -8,13 +8,13 @@ namespace params {
 
 struct VehicleSignals {
     bool frei_bremse_3_1 = false;
-    float wheel_speed_fl_legacy = 0.0f;
+    float wheel_speed_fl = 0.0f;
     bool frei_bremse_3_2 = false;
-    float wheel_speed_fr_legacy = 0.0f;
+    float wheel_speed_fr = 0.0f;
     bool frei_bremse_3_3 = false;
-    float wheel_speed_rl_legacy = 0.0f;
+    float wheel_speed_rl = 0.0f;
     bool frei_bremse_3_4 = false;
-    float wheel_speed_rr_legacy = 0.0f;
+    float wheel_speed_rr = 0.0f;
 
     bool tcs_intervention = false;
     bool msr_request = false;

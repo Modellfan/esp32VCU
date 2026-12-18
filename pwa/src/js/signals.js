@@ -20,7 +20,9 @@
     fan: "emulation",
     digipot: "emulation",
     cluster: "needle",
-    can: "can"
+    can: "can",
+    trip: "trip",      // stopwatch tabs Since start / Total (all shown there)
+    faults: "faults"   // Faults tab of the Energy Flow area (issue #61)
   };
 
   const EXACT_UNITS = {
@@ -74,6 +76,28 @@
     return "";
   }
 
+  // Readable label from the API name when no own label exists (user 2026-12-18): source prefix
+  // and unit suffix off (the unit is shown with the value), "_" to spaces, first letter upper case.
+  // The row shows the API name below it.
+  const SOURCE_PREFIXES = ["battery_", "sdu_", "cluster_", "motor2_", "mo5_", "trip_", "fault_", "heater_", "dcdc_", "panel"];
+  function humanize(name) {
+    let text = name;
+    SOURCE_PREFIXES.forEach(function (prefix) {
+      if (text.indexOf(prefix) === 0 && text.length > prefix.length + 2) {
+        text = text.slice(prefix.length);
+      }
+    });
+    for (let i = 0; i < SUFFIX_UNITS.length; i += 1) {
+      const suffix = SUFFIX_UNITS[i][0];
+      if (text.length > suffix.length + 2 && text.slice(-suffix.length) === suffix) {
+        text = text.slice(0, -suffix.length);
+        break;
+      }
+    }
+    text = text.replace(/_/g, " ").replace(/\s+/g, " ").trim();
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
+
   function labelFor(name) {
     if (Object.prototype.hasOwnProperty.call(LABELS, name)) {
       return LABELS[name];
@@ -82,7 +106,7 @@
     if (bus && CAN_BUS_FIELDS[bus[2]]) {
       return "CAN" + bus[1] + " " + CAN_BUS_FIELDS[bus[2]];
     }
-    return name;
+    return humanize(name);
   }
 
   function pageFor(name, group) {

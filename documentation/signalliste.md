@@ -151,10 +151,10 @@ Die VCU ersetzt das Motorsteuergerät; Werte sind Ausgaben ans Kombi. Setzbar ü
 
 | API-Name | Bedeutung | Einheit | Richtung | UI heute | UI Soll | TCU | Bemerkung |
 |---|---|---|---|---|---|---|---|
-| `wfl_legacy_kmh` | Radgeschwindigkeiten | km/h | RX | – | Uhr (Schlupf) |  |  |
-| `wfr_legacy_kmh` | Radgeschwindigkeiten | km/h | RX | – | Uhr (Schlupf) |  |  |
-| `wrl_legacy_kmh` | Radgeschwindigkeiten | km/h | RX | – | Uhr (Schlupf) |  |  |
-| `wrr_legacy_kmh` | Radgeschwindigkeiten | km/h | RX | – | Uhr (Schlupf) |  |  |
+| `wheel_speed_fl_kmh` | Radgeschwindigkeiten | km/h | RX | – | Uhr (Schlupf) |  |  |
+| `wheel_speed_fr_kmh` | Radgeschwindigkeiten | km/h | RX | – | Uhr (Schlupf) |  |  |
+| `wheel_speed_rl_kmh` | Radgeschwindigkeiten | km/h | RX | – | Uhr (Schlupf) |  |  |
+| `wheel_speed_rr_kmh` | Radgeschwindigkeiten | km/h | RX | – | Uhr (Schlupf) |  |  |
 
 #### 0x4A1 ABS_2 (ABS/PSM) · Sender ABS/PSM
 

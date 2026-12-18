@@ -17,6 +17,7 @@
   const porscheMenuValue = ui.porscheMenuValue;
   const ecuOptionPopupMarkup = ui.ecuOptionPopupMarkup;
   const rerender = ui.rerender;
+  const withEngineeringSignals = ui.withEngineeringSignals;
   const texts = window.VcuFaultTexts;
 
   const log = { boot: null, entries: [], clockSet: false, loaded: false };
@@ -196,7 +197,7 @@
     const selected = popup.indexOf("fault:") === 0
       ? log.entries.filter(function (e) { return "fault:" + e.seq === popup; })[0] : null;
     return "<div class=\"pt-layout pt-layout-drive pt-layout-faults" + (popup ? " has-popup" : "") + "\">" +
-      "<section class=\"pt-list\">" + porscheRows(rows.concat(actions)) + "</section>" +
+      "<section class=\"pt-list\">" + porscheRows(withEngineeringSignals("faults", rows.concat(actions))) + "</section>" +
       "<section class=\"pt-fault-summary\" aria-label=\"Active\">" +
         "<div class=\"pt-fault-count is-fault\"><strong>" + faults + "</strong><span>active faults</span></div>" +
         "<div class=\"pt-fault-count is-warning\"><strong>" + warnings + "</strong><span>active warnings</span></div>" +
