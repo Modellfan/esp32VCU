@@ -15,6 +15,7 @@
 #include "cluster_calc.h"
 #include "coolant_fan_control.h"
 #include "digipot_control.h"
+#include "fault_log.h"
 #include "panel_controls.h"
 #include "tesla_sdu_messages.h"
 #include "trip_computer.h"
@@ -33,6 +34,7 @@
     X(G_HEATER, HeaterSignals, heater)            \
     X(G_PANEL, PanelSignals, panel)               \
     X(G_TRIP, TripSignals, trip)                  \
+    X(G_FAULT, FaultSignals, faults)              \
     X(G_CAN, CanManagerSignals, can)
 
 #define SIGNAL_GROUP_ID(id, Type, name) id,

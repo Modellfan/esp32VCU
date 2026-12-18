@@ -310,3 +310,12 @@ Die VCU ersetzt im elektrifizierten Porsche 986 das Verbrennungs-Motorsteuerger�
 - **Akzeptanz:** Die Seite zeigt beide Blöcke mit diesen Zeilen; „Energy out“ fehlt; nach „Reset“ im Bestätigungsdialog sendet die Oberfläche `trip_reset=1`.
 - **Abhängigkeiten:** VCU-REQ-011, -025
 
+### VCU-REQ-027 – Fehlerspeicher mit Freeze Frame und Meldung
+- **Typ:** funktional / Diagnose
+- **Priorität:** should
+- **Status:** approved (Nutzer 2026-12-18, Issue #61)
+- **Anforderung:** Die VCU erkennt Warnungen und Fehler von BMS, Umrichter, DC/DC, Heizung, Zombie-Slave und CAN-Bussen selbst (auch ohne Display; Zustand mindestens 1 s) und speichert sie mit Freeze Frame (Geschwindigkeit, SoC, Akkuspannung und -strom, Zellspannung und -temperatur min/max, Umrichter- und Motortemperatur, Zwischenkreisspannung, Fahrzeugzustand, Gesamtstrecke) dauerhaft (64 Einträge, der älteste wird überschrieben). Derselbe Code in derselben Fahrt (Start der VCU) erhöht nur Zähler und letzte Zeit. Die Oberfläche zeigt den Speicher als Liste (neueste oben) mit Erklärungstext je Code, exportiert ihn als Datei und löscht ihn nach Bestätigung. Beim Auftreten erscheint ein Overlay über dem Menü: Fehler bei jedem neuen Auftreten, dieselbe Warnung höchstens einmal je Fahrt; es schließt mit X oder Tippen daneben. Die Oberfläche übergibt der VCU die Uhrzeit.
+- **Akzeptanz:** Gegeben ein BMS-Zellwarnbit für 2 s; dann steht ein Warnungseintrag mit Freeze Frame in `/api/faults`, und das Overlay erscheint einmal. Nach einem Neustart ist der Eintrag noch da; ein erneutes Auftreten in der neuen Fahrt ergibt einen neuen Eintrag. Nach „Löschen“ ist die Liste leer.
+- **Abhängigkeiten:** VCU-REQ-010, -011, -013, -020
+- **Umsetzung:** Firmware `src/app/fault_log.cpp`, `src/services/fault_storage.h` (VCU-DEC-025), `/api/faults`, `/api/faults-clear`, `/api/set?clock_epoch=`; Codes in `fault_log.h`.
+

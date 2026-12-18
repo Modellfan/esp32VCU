@@ -488,6 +488,8 @@ esp_err_t handleSet(httpd_req_t *req) {
                 params::charging.ac_current_limit_a = (uint8_t)level;
             } else if (key == "heater_request" && parseLevel(value, 0, 1, level)) {
                 params::heater.heater_request = level != 0;  // sent in 0x43A every 100 ms
+            } else if (key == "clock_epoch" && parseLevel(value, 1600000000L, 2147483647L, level)) {
+                faultSetClock((uint32_t)level, millis());  // wall clock of the radio (issue #61)
             } else if (key == "trip_reset" && value == "1") {
                 tripRequestReset();  // total trip to 0, saved at once (VCU-REQ-025)
             } else if (key == "charge_plug_override" && parseLevel(value, 0, 1, level)) {
@@ -564,6 +566,98 @@ esp_err_t handleSetEcu(httpd_req_t *req) {
         }
     }
     return sendLive(req, query, rejectedJson(rejected));
+}
+
+// ---------------------------------------------------------------- fault log (issue #61)
+
+// GET /api/faults: {"boot":N,"uptime_s":..,"clock_set":bool,"entries":[...]}, newest first.
+esp_err_t handleFaults(httpd_req_t *req) {
+    static FaultRecord records[kFaultSlots];  // server task only
+    static bool active[kFaultSlots];
+    const size_t n = faultLogCopy(records, active, kFaultSlots);
+    uint16_t boot;
+    bool clockSet;
+    {
+        ParamsGuard guard;
+        boot = params::faults.fault_boot;
+        clockSet = params::faults.fault_clock_set;
+    }
+    String body;
+    body.reserve(256 + n * 360);
+    body += "{\"boot\":";
+    appendUnsigned(body, boot);
+    body += ",\"uptime_s\":";
+    appendUnsigned(body, millis() / 1000U);
+    body += ",\"clock_set\":";
+    body += clockSet ? "true" : "false";
+    body += ",\"entries\":[";
+    for (size_t i = 0; i < n; ++i) {
+        const FaultRecord &r = records[i];
+        if (i) {
+            body += ',';
+        }
+        body += "{\"seq\":";
+        appendUnsigned(body, r.seq);
+        body += ",\"code\":";
+        appendUnsigned(body, r.code);
+        body += ",\"severity\":";
+        body += r.severity == FAULT_SEVERITY_FAULT ? "\"fault\"" : "\"warning\"";
+        body += ",\"active\":";
+        body += active[i] ? "true" : "false";
+        body += ",\"count\":";
+        appendUnsigned(body, r.count);
+        body += ",\"boot\":";
+        appendUnsigned(body, r.boot);
+        body += ",\"first_s\":";
+        appendUnsigned(body, r.first_s);
+        body += ",\"last_s\":";
+        appendUnsigned(body, r.last_s);
+        body += ",\"epoch\":";
+        appendUnsigned(body, r.epoch);
+        body += ",\"detail\":";
+        appendUnsigned(body, r.detail);
+        body += ",\"ff\":{\"vehicle_state\":";
+        appendUnsigned(body, r.vehicle_state);
+        body += ",\"speed_kmh\":";
+        appendNumber(body, r.speed_x10 / 10.0, 1);
+        body += ",\"soc_pct\":";
+        appendNumber(body, r.soc_x10 / 10.0, 1);
+        body += ",\"pack_v\":";
+        appendNumber(body, r.pack_v_x10 / 10.0, 1);
+        body += ",\"pack_a\":";
+        appendNumber(body, r.pack_a_x10 / 10.0, 1);
+        body += ",\"cell_v_min\":";
+        appendNumber(body, r.cell_v_min_mv / 1000.0, 3);
+        body += ",\"cell_v_max\":";
+        appendNumber(body, r.cell_v_max_mv / 1000.0, 3);
+        body += ",\"cell_t_min_c\":";
+        appendSigned(body, r.cell_t_min_c);
+        body += ",\"cell_t_max_c\":";
+        appendSigned(body, r.cell_t_max_c);
+        body += ",\"tmphs_c\":";
+        appendSigned(body, r.tmphs_c);
+        body += ",\"tmpm_c\":";
+        appendSigned(body, r.tmpm_c);
+        body += ",\"udc_v\":";
+        appendNumber(body, r.udc_x10 / 10.0, 1);
+        body += ",\"total_km\":";
+        appendNumber(body, r.total_km, 1);
+        body += "}}";
+    }
+    body += "]}";
+    return sendJson(req, HTTPD_200, body);
+}
+
+// POST /api/faults-clear with X-VCU: 1 (cleared by the service task within 100 ms).
+esp_err_t handleFaultsClear(httpd_req_t *req) {
+    if (!writeAllowed(req)) {
+        return ESP_OK;
+    }
+    {
+        ParamsGuard guard;
+        faultRequestClear();
+    }
+    return sendJson(req, HTTPD_200, "{\"ok\":true}");
 }
 
 // ---------------------------------------------------------------- live push (WebSocket /ws)
@@ -821,6 +915,7 @@ void webTask(void *) {
         const uint32_t now = millis();
         persistenceService(now);
         tripService(now);  // total trip to the EEPROM (VCU-REQ-025)
+        faultService(now);  // fault log (issue #61, VCU-REQ-027)
         const bool staConnected = WiFi.status() == WL_CONNECTED;
         if (staConnected != staWasConnected) {  // log home network connect / loss once
             staWasConnected = staConnected;
@@ -887,7 +982,7 @@ void startServer() {
     config.lru_purge_enable = true;  // a new client closes the longest unused connection
     config.recv_wait_timeout = HTTP_RECV_TIMEOUT_S;
     config.send_wait_timeout = HTTP_SEND_TIMEOUT_S;
-    config.max_uri_handlers = 8;
+    config.max_uri_handlers = 10;
     config.uri_match_fn = httpd_uri_match_wildcard;
     if (httpd_start(&gServer, &config) != ESP_OK) {
         VCU_LOG("[WEB] HTTP server FAILED\n");
@@ -899,6 +994,8 @@ void startServer() {
         {"/api/signals", HTTP_GET, handleSignals, nullptr},
         {"/api/set", HTTP_POST, handleSet, nullptr},  // POST + X-VCU header (review B-08)
         {"/api/set-ecu", HTTP_POST, handleSetEcu, nullptr},
+        {"/api/faults", HTTP_GET, handleFaults, nullptr},             // fault log (issue #61)
+        {"/api/faults-clear", HTTP_POST, handleFaultsClear, nullptr},
         {"/can", HTTP_GET, [](httpd_req_t *req) { return sendPage(req, kCanPageHtml); }, nullptr},  // can_page.h
         {"/io", HTTP_GET, [](httpd_req_t *req) { return sendPage(req, kIoPageHtml); }, nullptr},    // io_page.h
         {"/*", HTTP_GET, handleStatic, nullptr},

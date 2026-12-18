@@ -181,3 +181,11 @@ Status: `proposed` (Vorschlag), `accepted` (vom Nutzer bestätigt oder bestehend
 - **Optionen:** A: Offset +40 in der CAN-Map des Umrichters (libopeninv `AddSend(…, gain, offset)`), VCU zieht 40 ab; B: VCU deutet Rohwerte 216–255 als −40…−1 °C (nur VCU, setzt Zweierkomplement-Byte voraus); C: 16 bit.
 - **Entscheidung:** A. Bereich −40…215 °C, eindeutig dokumentiert.
 - **Konsequenzen:** Umrichter (CAN-Map, Firmware mit Offset-Unterstützung) und VCU (`SDU_TEMP_OFFSET_C` = 40) müssen gleichzeitig umgestellt werden; bis dahin bleibt der Offset 0 und das Frostproblem besteht. Die Werte sind in der VCU jetzt `int16_t` (in `/api/signals` Typ `i16`). Nachweis: Kaltstart-Mitschnitt (Fahrtest T14).
+
+## VCU-DEC-025 – Fehlerspeicher in der VCU (EEPROM-Ring)
+- **Status:** accepted (Nutzer 2026-12-18, Issue #61)
+- **Betroffene Requirements:** VCU-REQ-027, -020
+- **Kontext:** Fehler sollen auch erfasst werden, wenn kein Display verbunden ist, und einen Neustart überstehen.
+- **Optionen:** A: VCU erkennt und speichert im EEPROM, PWA zeigt an und exportiert; B: nur die PWA im Browser-Speicher; C: beides.
+- **Entscheidung:** A. 64 Einträge zu einer EEPROM-Seite (64 Byte) ab Adresse 8256 als Ring (höchste Sequenznummer = neuester), davor ein Boot-Zähler in zwei Slots (8192). Erkennung alle 100 ms im Service-Task mit 1 s Entprellung; neue Einträge sofort, Zähler und letzte Zeit spätestens nach 60 s geschrieben. Start der Fahrt = Start der VCU. Uhrzeit von der PWA (`clock_epoch`), sonst Boot-Nummer + Laufzeit. Laden des Speichers beim ersten Service-Aufruf, nicht in `setup()` (ECU-Start ≤ 1 s, VCU-REQ-002). Codes fest (1xx Warnung, 2xx Fehler); Erklärungstexte in der PWA.
+- **Konsequenzen:** Etwa 4,1 KB EEPROM. Ein dauernd flatternder Zustand schreibt höchstens einmal je Minute. Am Prüfstand ohne Bus entsteht bei jedem Start der Fehler 260 (DME-Botschaften werden nicht quittiert).

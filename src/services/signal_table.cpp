@@ -282,6 +282,12 @@ const SignalDef kSignals[] = {
     SIG("trip_total_energy_net_kwh", G_TRIP, params::TripSignals, trip_total_energy_net_kwh, F_NUM, 2, RX_NONE, 0),
     SIG("trip_total_energy_regen_kwh", G_TRIP, params::TripSignals, trip_total_energy_regen_kwh, F_NUM, 2, RX_NONE, 0),
     SIG("trip_total_consumption_kwh_100km", G_TRIP, params::TripSignals, trip_total_consumption_kwh_100km, F_NUM, 1, RX_NONE, 0),
+    // Fault log (issue #61): the PWA reloads /api/faults when fault_seq changes
+    SIG("fault_seq", G_FAULT, params::FaultSignals, fault_seq, F_UINT, 0, RX_NONE, 0),
+    SIG("fault_boot", G_FAULT, params::FaultSignals, fault_boot, F_UINT, 0, RX_NONE, 0),
+    SIG("fault_active_faults", G_FAULT, params::FaultSignals, fault_active_faults, F_UINT, 0, RX_NONE, 0),
+    SIG("fault_active_warnings", G_FAULT, params::FaultSignals, fault_active_warnings, F_UINT, 0, RX_NONE, 0),
+    SIG("fault_clock_set", G_FAULT, params::FaultSignals, fault_clock_set, F_BOOL, 0, RX_NONE, 0),
     // CAN manager settings (params::can_cfg, constant) and status (params::can), src/drivers/canmanager_api.h
     SIG("can_bitrate", G_CAN_CFG, params::CanConfig, bitrate, F_UINT, 0, RX_NONE, 0),
     SIG("can_spi_clock_hz", G_CAN_CFG, params::CanConfig, spi_clock_hz, F_UINT, 0, RX_NONE, 0),

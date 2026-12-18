@@ -433,6 +433,7 @@ Master: [REQUIREMENTS.md](../requirements/REQUIREMENTS.md) und Code; Pins in `sr
 | `cluster_acceleration_0_100_best_s` | Bestzeit, gültig | s, bool | intern, gesp. | Uhr/Beschl, [E]Cluster/Accel | Uhr/Beschl |  |  |
 | `cluster_acceleration_0_50_valid` | Bestzeit, gültig | s, bool | intern, gesp. | Uhr/Beschl, [E]Cluster/Accel | Uhr/Beschl |  |  |
 | `cluster_acceleration_0_100_valid` | Bestzeit, gültig | s, bool | intern, gesp. | Uhr/Beschl, [E]Cluster/Accel | Uhr/Beschl |  |  |
+| `fault_seq`, `fault_boot`, `fault_active_faults`, `fault_active_warnings`, `fault_clock_set` | Fehlerspeicher (VCU-REQ-027): Zähler je Auftreten (PWA lädt dann `/api/faults`), Fahrt-Nr., aktive Fehler/Warnungen, Uhrzeit gesetzt | – | intern | – | Energie-Bereich, Tab 4 „Faults“ (#61) |  | Einträge mit Freeze Frame: `/api/faults` |
 
 ## 7. CAN-Manager (Diagnose, `params::can`)
 
