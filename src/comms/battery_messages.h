@@ -4,7 +4,8 @@
 //
 // TeensyBMS and Zombie-Slave frames carry a 4-bit counter (byte 6) and a CRC (byte 7: low
 // byte of the STM32 CRC-32 over bytes 0..7 with byte 7 = 0). Frames with a wrong CRC are
-// dropped. Sign convention of the BMS: current and power positive = discharge.
+// dropped. Sign convention of the BMS: current, power and average power positive = charge,
+// negative = discharge (SAE J1939 SPN 5920; TeensyVCU BMS-DEC-020).
 #ifndef BATTERY_MESSAGES_H
 #define BATTERY_MESSAGES_H
 
@@ -16,7 +17,7 @@ namespace params {
 struct BatterySignals {
     // TeensyBMS 0x41A
     float pack_voltage_v = 0.0f;
-    float pack_current_a = 0.0f;       // + discharge, - charge
+    float pack_current_a = 0.0f;       // + charge, - discharge (SAE J1939 SPN 5920)
     float cell_v_min = 0.0f;
     float cell_v_max = 0.0f;
     // TeensyBMS 0x41B
@@ -24,7 +25,7 @@ struct BatterySignals {
     int16_t cell_t_max_c = 0;
     float balancing_v = 0.0f;
     uint16_t cell_delta_mv = 0;
-    float pack_power_kw = 0.0f;        // + discharge, - charge
+    float pack_power_kw = 0.0f;        // + charge, - discharge (SAE J1939 SPN 5920)
     // TeensyBMS 0x41C
     float max_discharge_a = 0.0f;
     float max_charge_a = 0.0f;
@@ -42,7 +43,7 @@ struct BatterySignals {
     uint8_t balancing_status = 0;      // 0 not evaluated, 1 balancing, 2 finished, 3 blocked, 4 pending, 5 inhibited
     uint8_t bms_state = 0;             // 0 INIT, 1 OPERATING, 2 SHUTDOWN, 3 FAULT
     // TeensyBMS 0x41E
-    float avg_power_kw = 0.0f;         // average energy per hour
+    float avg_power_kw = 0.0f;         // average energy per hour, + charge, - discharge
     uint16_t remaining_time_s = 0;     // to empty (discharge) or to full (charge)
     float remaining_energy_kwh = 0.0f;
     // TeensyBMS 0x41F BMS_CONTACTOR_TELEMETRY (issue #2): DLC 8, 100 ms, no counter, no CRC
