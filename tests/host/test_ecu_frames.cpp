@@ -56,5 +56,14 @@ int main(int argc, char **argv) {
         sprintf(name, "0x289 #%d", i);
         if (dump) { hex(f, buf); printf("%s %s\n", name, buf); } else { failed += check(name, f, expect289[i]); }
     }
+    // 2026-12-18: MO1_Leergas, MO1_Mi_Moment, MO1_Verlustmoment and MO5_Oeltemp settable.
+    params::ecu.mo1_idle = true;
+    params::ecu.mo1_inner_torque_pct = 0.0f;
+    params::ecu.mo1_loss_torque_pct = 10.0f;  // raw 26
+    params::ecu.mo5_oil_temp_c = 100.0f;      // raw 197
+    encode986Ecu0x280(f);
+    failed += check("0x280 set", f, "01 00 00 00 61 60 1A 1C");
+    encode986Ecu0x4E0(f);
+    failed += check("0x4E0 set", f, "00 00 00 00 00 C5 00 00");
     return failed;
 }

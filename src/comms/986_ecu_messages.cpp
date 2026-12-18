@@ -8,7 +8,8 @@ EcuOverrides ecu_override;
 
 namespace {
 // Standard bits the original ECU always sends as 1 (bit positions LE, see DBC).
-constexpr uint8_t kStandard280OneBits[] = {8, 11, 13, 14, 32, 37, 38, 50, 52, 54, 58, 59, 60};
+// Bytes 1 and 6 are signals since 2026-12-18 (mo1_inner_torque_pct, mo1_loss_torque_pct).
+constexpr uint8_t kStandard280OneBits[] = {32, 37, 38, 58, 59, 60};
 constexpr uint8_t kStandard298OneBits[] = {8, 16, 21, 22, 24, 32, 34, 35, 36, 37, 38};
 // 0x289 byte 0: this sequence, each value for 4 frames.
 constexpr uint8_t kStandard289Byte0Sequence[] = {0x00, 0x40, 0x80, 0xF3};
@@ -26,6 +27,9 @@ bool decode986Ecu0x280(const CANMessage &frame) {
     params::ecu.throttle_position_280 = readBitsLE(frame.data, 40, 8) * 0.390625f;
     params::ecu.pedal_position_1 = readBitsLE(frame.data, 32, 8) * 1.0f;
     params::ecu.pedal_position_2 = readBitsLE(frame.data, 56, 8) * 1.0f;
+    params::ecu.mo1_idle = readBitsLE(frame.data, 0, 1) != 0;
+    params::ecu.mo1_inner_torque_pct = readBitsLE(frame.data, 8, 8) * 0.39f;
+    params::ecu.mo1_loss_torque_pct = readBitsLE(frame.data, 48, 8) * 0.39f;
     return true;
 }
 
@@ -45,6 +49,9 @@ void encode986Ecu0x280(CANMessage &frame) {
     writeBitsLE(frame.data, 40, 8, rawThrottle);
     writeBitsLE(frame.data, 32, 8, rawPedal1);
     writeBitsLE(frame.data, 56, 8, rawPedal2);
+    writeBitsLE(frame.data, 0, 1, params::ecu.mo1_idle ? 1U : 0U);
+    writeBitsLE(frame.data, 8, 8, clampU8((int32_t)(params::ecu.mo1_inner_torque_pct / 0.39f + 0.5f)));
+    writeBitsLE(frame.data, 48, 8, clampU8((int32_t)(params::ecu.mo1_loss_torque_pct / 0.39f + 0.5f)));
 
     for (const uint8_t bit : kStandard280OneBits) {
         writeBitsLE(frame.data, bit, 1, 1U);
@@ -212,6 +219,7 @@ bool decode986Ecu0x4E0(const CANMessage &frame) {
     params::ecu.mo5_kliko_red = readBitsLE(frame.data, 15, 1) != 0;
     params::ecu.mo5_verbrauch_ul = readBitsLE(frame.data, 16, 15);
     params::ecu.mo5_ueberlverb = readBitsLE(frame.data, 31, 1) != 0;
+    params::ecu.mo5_oil_temp_c = readBitsLE(frame.data, 40, 8) * 0.75f - 48.0f;
     return true;
 }
 
@@ -242,6 +250,7 @@ void encode986Ecu0x4E0(CANMessage &frame) {
     writeBitsLE(frame.data, 15, 1, params::ecu.mo5_kliko_red ? 1U : 0U);
     writeBitsLE(frame.data, 16, 15, rawVerbrauch);
     writeBitsLE(frame.data, 31, 1, params::ecu.mo5_ueberlverb ? 1U : 0U);
+    writeBitsLE(frame.data, 40, 8, clampU8((int32_t)((params::ecu.mo5_oil_temp_c + 48.0f) / 0.75f + 0.5f)));
 }
 
 bool decode986Ecu0x4F8(const CANMessage &frame) {

@@ -38,6 +38,11 @@ struct EcuSignals {
     float throttle_position_280 = 37.5f;
     float pedal_position_1 = 1.0f;
     float pedal_position_2 = 28.0f;
+    // 0x280 bit 0, byte 1, byte 6 (DBC MO1_Leergas, MO1_Mi_Moment, MO1_Verlustmoment, 2026-12-18).
+    // Defaults reproduce the former fixed bytes 0x69 and 0x54 of the original DME.
+    bool mo1_idle = false;
+    float mo1_inner_torque_pct = 40.95f;  // raw 0x69
+    float mo1_loss_torque_pct = 32.76f;   // raw 0x54
 
     float inlet_air_temperature = -47.25f;
     float throttle_position_1_298 = 37.890625f;
@@ -63,6 +68,7 @@ struct EcuSignals {
     bool mo5_kliko_red = false;
     uint32_t mo5_verbrauch_ul = 0;
     bool mo5_ueberlverb = false;
+    float mo5_oil_temp_c = -48.0f;  // 0x4E0 byte 5 (DBC MO5_Oeltemp), raw 0 like the 986 DME with the engine off
 
     uint8_t unknown_4f8[8] = {0};
     uint8_t unknown_7a0[8] = {0x85, 0x0C, 0x00, 0x03, 0x00, 0x00, 0xFF, 0x02};

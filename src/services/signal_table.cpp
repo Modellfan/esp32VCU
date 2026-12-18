@@ -68,6 +68,7 @@ const SignalDef kSignals[] = {
     SIG("mo5_kliko_red", G_ECU, params::EcuSignals, mo5_kliko_red, F_BOOL, 0, RX_NONE, W_ECU),
     SIG("mo5_verbrauch_ul", G_ECU, params::EcuSignals, mo5_verbrauch_ul, F_UINT, 0, RX_NONE, OVR_FUEL),
     SIG("mo5_ueberlverb", G_ECU, params::EcuSignals, mo5_ueberlverb, F_BOOL, 0, RX_NONE, W_ECU),
+    SIG("mo5_oil_temp_c", G_ECU, params::EcuSignals, mo5_oil_temp_c, F_NUM, 2, RX_NONE, W_ECU),
     SIG("ambient_c", G_VEHICLE, params::VehicleSignals, ambient_temperature, F_NUM, 2, RX_VEH_520, 0),
     SIG("oil_pressure_bar", G_VEHICLE, params::VehicleSignals, oil_pressure, F_NUM, 2, RX_VEH_520, 0),
     SIG("light_dimmer", G_VEHICLE, params::VehicleSignals, light_dimmer, F_UINT, 0, RX_VEH_520, 0),
@@ -196,6 +197,9 @@ const SignalDef kSignals[] = {
     SIG("throttle_position_280", G_ECU, params::EcuSignals, throttle_position_280, F_NUM, 2, RX_NONE, W_ECU),
     SIG("pedal_position_1", G_ECU, params::EcuSignals, pedal_position_1, F_NUM, 2, RX_NONE, W_ECU),
     SIG("pedal_position_2", G_ECU, params::EcuSignals, pedal_position_2, F_NUM, 2, RX_NONE, W_ECU),
+    SIG("mo1_idle", G_ECU, params::EcuSignals, mo1_idle, F_BOOL, 0, RX_NONE, W_ECU),
+    SIG("mo1_inner_torque_pct", G_ECU, params::EcuSignals, mo1_inner_torque_pct, F_NUM, 2, RX_NONE, W_ECU),
+    SIG("mo1_loss_torque_pct", G_ECU, params::EcuSignals, mo1_loss_torque_pct, F_NUM, 2, RX_NONE, W_ECU),
     SIG("inlet_air_temperature", G_ECU, params::EcuSignals, inlet_air_temperature, F_NUM, 2, RX_NONE, W_ECU),
     SIG("barometric_pressure_mbar", G_ECU, params::EcuSignals, barometric_pressure_mbar, F_NUM, 2, RX_NONE, W_ECU),
     // Fan control (VCU-REQ-008)

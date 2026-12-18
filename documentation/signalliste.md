@@ -49,6 +49,9 @@ Die VCU ersetzt das Motorsteuergerät; Werte sind Ausgaben ans Kombi. Setzbar ü
 | `engine_speed_rpm` | Drehzahlnadel (zeigt Leistung) | rpm | TX 0x280 | – | – |  | |
 | `throttle_position_280` | Drosselklappe | % | TX 0x280 | [E]Adjust/Drive | – |  | |
 | `pedal_position_1` | Pedalstellung 1 | % | TX 0x280 | [E]Adjust/Drive | – |  | |
+| `mo1_idle` | Leergas 0x280 Bit 0 (DBC MO1_Leergas), Standard 0 | bool | TX 0x280 | [E]Emulation | – |  | seit 2026-12-18 |
+| `mo1_inner_torque_pct` | inneres Moment 0x280 Byte 1 (DBC MO1_Mi_Moment), Standard 0x69 | % | TX 0x280 | [E]Emulation | – |  | seit 2026-12-18 |
+| `mo1_loss_torque_pct` | Verlustmoment 0x280 Byte 6 (DBC MO1_Verlustmoment), Standard 0x54 | % | TX 0x280 | [E]Emulation | – |  | seit 2026-12-18 |
 | `pedal_position_2` | Pedalstellung 2 | % | TX 0x280 | [E]Adjust/Drive | – |  | |
 
 #### 0x289 Motor_2
@@ -102,6 +105,7 @@ Die VCU ersetzt das Motorsteuergerät; Werte sind Ausgaben ans Kombi. Setzbar ü
 | `mo5_feld_kuehl` | Kennfeldkühlung | bool | TX | – | – |  |  |
 | `mo5_kliko_red` | Klimakompressor reduziert | bool | TX | – | – |  |  |
 | `mo5_ueberlverb` | Überlauf Verbrauchszähler | bool | TX | – | – |  |  |
+| `mo5_oil_temp_c` | Öltemperatur 0x4E0 Byte 5 (DBC MO5_Oeltemp), Standard −48 °C = Rohwert 0 | °C | TX | [E]Emulation | – |  | seit 2026-12-18 |
 | `mo5_verbrauch_ul` | Verbrauchszähler (Bordcomputer) | µl | TX | [E]Cluster/Power | – |  | |
 
 ### 2.2 Vom Fahrzeug empfangen

@@ -44,6 +44,9 @@
     throttle_position_280: { label: "Throttle position", detail: "Throttle", min: 0, max: 100, step: 1, unit: "%", text: "Throttle position sent by the engine emulation." },
     pedal_position_1: { label: "Pedal position 1", detail: "Pedal sensor", min: 0, max: 100, step: 1, unit: "%", text: "Pedal position 1 sent by the engine emulation." },
     pedal_position_2: { label: "Pedal position 2", detail: "Pedal sensor", min: 0, max: 100, step: 1, unit: "%", text: "Pedal position 2 sent by the engine emulation." },
+    mo1_inner_torque_pct: { label: "Inner torque", detail: "0x280 byte 1", min: 0, max: 99, step: 1, unit: "%", text: "Inner engine torque (MO1_Mi_Moment). Default 40.95 % (0x69) as the original DME." },
+    mo1_loss_torque_pct: { label: "Loss torque", detail: "0x280 byte 6", min: 0, max: 99, step: 1, unit: "%", text: "Mechanical loss torque (MO1_Verlustmoment). Default 32.76 % (0x54) as the original DME." },
+    mo5_oil_temp_c: { label: "Oil temperature", detail: "0x4E0 byte 5", min: -48, max: 142, step: 1, unit: "°C", text: "Oil temperature (MO5_Oeltemp). Default -48 °C (raw 0) as the 986 DME with the engine off." },
     barometric_pressure_mbar: { label: "Barometric pressure", detail: "Ambient pressure", min: 500, max: 1275, step: 5, unit: "mbar", text: "Barometric pressure sent by the engine emulation." },
     motor2_cruise_target_speed_kmh: { label: "Cruise target speed", detail: "Cruise control", min: 0, max: 250, step: 1, unit: "km/h", text: "Cruise control target speed." },
     motor2_idle_target_speed_rpm: { label: "Idle target speed", detail: "Idle", min: 0, max: 2000, step: 10, unit: "rpm", text: "Idle target speed." },
@@ -74,7 +77,7 @@
     ["reduced_power", "Reduced power"], ["fan_error", "Fan error"], ["mo5_heissl", "Hot light"],
     ["mo5_obd_2", "OBD lamp"], ["mo5_vorgluehen", "Glow plug lamp"], ["mo5_e_gas", "E-gas lamp"],
     ["mo5_klimakompr", "A/C compressor"], ["mo5_feld_kuehl", "Cooling field"], ["mo5_kliko_red", "A/C reduction"],
-    ["mo5_ueberlverb", "Consumption overflow"], ["engine_stat_bool2", "Engine status bit 2"],
+    ["mo5_ueberlverb", "Consumption overflow"], ["mo1_idle", "Idle (pedal released)"], ["engine_stat_bool2", "Engine status bit 2"],
     ["engine_stat_bool5", "Engine status bit 5"], ["engine_stat_bool6", "Engine status bit 6"],
     ["engine_stat_bool7", "Engine status bit 7"], ["motor2_brake_light_switch", "Brake light switch"],
     ["motor2_brake_test_switch", "Brake test switch"], ["motor2_ac_compressor_active", "A/C compressor active"],
@@ -92,7 +95,8 @@
     motor2_coolant_temp_not_ok: "coolant_warning_override", mo5_verbrauch_ul: "fuel_override" };
 
   const EMULATION_VALUE_KEYS = ["engine_speed_rpm", "motor2_coolant_temperature", "mo5_verbrauch_ul", "inlet_air_temperature",
-    "throttle_position_280", "pedal_position_1", "pedal_position_2", "barometric_pressure_mbar",
+    "throttle_position_280", "pedal_position_1", "pedal_position_2", "mo1_inner_torque_pct", "mo1_loss_torque_pct",
+    "mo5_oil_temp_c", "barometric_pressure_mbar",
     "motor2_cruise_target_speed_kmh", "motor2_idle_target_speed_rpm", "motor2_limited_torque_percent",
     "motor2_min_torque_ignition_retard_percent"];
 
