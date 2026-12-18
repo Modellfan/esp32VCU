@@ -10,7 +10,8 @@
 
 #include "fault_storage.h"
 
-// Stable numbers: the PWA keeps the texts per code (pwa/src/js/faults.js). 1xx warning, 2xx fault.
+// Stable numbers: the PWA keeps the texts per code (pwa/src/js/faults.js), table of all codes in
+// documentation/fault_codes.md. 1xx warning, 2xx fault.
 enum FaultCode : uint16_t {
     FC_BMS_WARN_CELL_OVERVOLTAGE = 101,
     FC_BMS_WARN_CELL_UNDERVOLTAGE = 102,

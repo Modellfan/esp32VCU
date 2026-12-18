@@ -252,8 +252,10 @@
     const el = ensureOverlay();
     el.innerHTML = "<div class=\"fault-overlay-panel is-" + severity + "\">" +
       "<button class=\"fault-overlay-close\" type=\"button\" aria-label=\"Close\">\u00D7</button>" +
-      "<div class=\"fault-overlay-icon\" aria-hidden=\"true\">!</div>" +
-      "<div class=\"fault-overlay-kind\">" + (severity === "fault" ? "Fault" : "Warning") + "</div>" +
+      "<div class=\"fault-overlay-head\">" +
+        "<div class=\"fault-overlay-icon\" aria-hidden=\"true\">!</div>" +
+        "<div class=\"fault-overlay-kind\">" + (severity === "fault" ? "Fault" : "Warning") + "</div>" +
+      "</div>" +
       "<h2>" + escapeHtml(t.title) + "</h2>" +
       "<p>" + escapeHtml(t.text) + "</p>" +
       (t.action ? "<p class=\"fault-overlay-action\">" + escapeHtml(t.action) + "</p>" : "") +

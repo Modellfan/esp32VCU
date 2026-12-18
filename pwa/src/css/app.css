@@ -2789,16 +2789,16 @@ body {
   font-size: 16px;
 }
 
+/* Same X as the fault overlay (user 2026-12-18): no circle. */
 .pt-chart-close {
-  width: 56px;
-  height: 56px;
+  width: 52px;
+  height: 52px;
   margin-left: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 50%;
+  border: 0;
   background: transparent;
-  color: #ffffff;
-  font: inherit;
-  font-size: 30px;
+  color: rgba(255, 255, 255, 0.8);
+  font-family: Arial, sans-serif;  /* same glyph as .fault-overlay-close */
+  font-size: 34px;
   line-height: 1;
 }
 
@@ -2961,7 +2961,7 @@ html.is-night .screen {
   line-height: 1.35;
 }
 .pt-fault-detail-body p { margin: 0 0 12px; }
-.pt-fault-action { color: var(--accent); }
+.pt-fault-action { color: rgba(255, 255, 255, 0.72); }
 .pt-fault-detail-body dl {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -2997,6 +2997,7 @@ html.is-night .screen {
 }
 .fault-overlay-panel.is-fault { border-top-color: #ff4b3e; }
 .fault-overlay-close {
+  font-family: Arial, sans-serif;
   position: absolute;
   top: 10px;
   right: 10px;
@@ -3020,15 +3021,22 @@ html.is-night .screen {
   font-weight: 600;
 }
 .fault-overlay-panel.is-fault .fault-overlay-icon { border-color: #ff4b3e; color: #ff4b3e; }
+.fault-overlay-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+/* Kind next to the symbol, in the colour of the severity (user 2026-12-18). */
 .fault-overlay-kind {
-  margin-top: 14px;
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 16px;
+  color: #ffc400;
+  font-size: 20px;
+  font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
+.fault-overlay-panel.is-fault .fault-overlay-kind { color: #ff4b3e; }
 .fault-overlay-panel h2 {
-  margin: 4px 0 10px;
+  margin: 16px 0 10px;
   font-size: 28px;
   font-weight: 400;
 }
@@ -3038,7 +3046,7 @@ html.is-night .screen {
   line-height: 1.35;
   color: rgba(255, 255, 255, 0.86);
 }
-.fault-overlay-action { color: var(--accent) !important; }
+.fault-overlay-action { color: rgba(255, 255, 255, 0.72) !important; }
 .fault-overlay-panel small {
   color: rgba(255, 255, 255, 0.5);
   font-size: 14px;
